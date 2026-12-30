@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+qiskit
+qiskit-aer
+kyber-py
+cryptography
+google-genai
+python-dotenv
+numpy
+supabase

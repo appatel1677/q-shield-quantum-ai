@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-Shield AI | Quantum-Safe Cloud Chat</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #020617;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+        .app-box {
+            width: 100%;
+            max-width: 780px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        .header {
+            background: #020617;
+            padding: 16px 24px;
+            border-bottom: 1px solid #1e293b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 19px; color: #22d3ee; }
+        .status-pill {
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        #login-screen { padding: 36px 28px; text-align: center; }
+        .input-field {
+            width: 100%;
+            max-width: 380px;
+            padding: 12px 16px;
+            margin: 10px auto;
+            display: block;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #020617;
+            color: white;
+            font-size: 15px;
+        }
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            margin: 6px 4px;
+            color: white;
+        }
+        .btn-cyan { background: #0891b2; }
+        .btn-emerald { background: #059669; }
+        .btn-danger { background: #be123c; font-size: 12px; padding: 8px 12px; }
+        .btn-logout { background: #334155; font-size: 11px; padding: 5px 10px; margin-left: 8px; }
+        .otp-banner {
+            margin: 12px auto;
+            max-width: 380px;
+            padding: 10px;
+            background: #020617;
+            border: 1px dashed #22d3ee;
+            border-radius: 10px;
+            font-size: 13px;
+            color: #67e8f9;
+            display: none;
+        }
+        #chat-screen { display: none; flex-direction: column; height: 80vh; }
+        .auto-bar {
+            background: #064e3b;
+            color: #a7f3d0;
+            padding: 8px 20px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .msg {
+            max-width: 82%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        .msg-user { align-self: flex-end; background: #4f46e5; color: white; }
+        .msg-ai { align-self: flex-start; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+        .msg-danger {
+            align-self: center;
+            background: rgba(136, 19, 55, 0.85);
+            border: 1px solid #f43f5e;
+            color: #fecdd3;
+            text-align: center;
+            font-weight: bold;
+        }
+        .crypto-tag {
+            display: block;
+            font-family: monospace;
+            font-size: 11px;
+            color: #34d399;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid #334155;
+        }
+        .chat-input-area {
+            padding: 14px;
+            background: #020617;
+            border-top: 1px solid #1e293b;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-box">
+    <div class="header">
+        <h1>⚛️ Q-Shield AI Assistant</h1>
+        <div>
+            <span class="status-pill" id="top-badge">Locked</span>
+            <button id="logout-btn" onclick="logoutUser()" class="btn btn-logout" style="display:none;">Logout</button>
+        </div>
+    </div>
+
+    <!-- 1. EMAIL QUANTUM OTP LOGIN -->
+    <div id="login-screen">
+        <h2 style="margin-bottom:8px;">Quantum Email Login</h2>
+        <p style="color:#94a3b8; font-size:14px; margin-bottom:20px;">
+            તમારું Gmail નાખો. Qiskit 20 Qubits માંથી OTP જનરેટ કરીને તમારા ઈમેલ પર મોકલશે.
+        </p>
+
+        <input type="email" id="user-email" class="input-field" placeholder="તમારું Gmail લખો (દા.ત. abc@gmail.com)">
+        <button onclick="sendEmailOTP()" class="btn btn-cyan">1. Send Quantum OTP to Email</button>
+        <div id="otp-box" class="otp-banner"></div>
+
+        <input type="text" id="otp-input" class="input-field" placeholder="ઈમેલમાં આવેલો 6-Digit OTP નાખો">
+        <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open Cloud Chat</button>
+    </div>
+
+    <!-- 2. CLOUD & LOCALSTORAGE SYNCED CHAT SCREEN -->
+    <div id="chat-screen">
+        <div class="auto-bar">
+            <span>🛡️ <b>Auto-Guard & Cloud Sync ON</b> (<span id="active-user-label"></span>)</span>
+        </div>
+
+        <div class="messages" id="chat-messages"></div>
+
+        <div class="chat-input-area">
+            <input type="text" id="user-prompt" placeholder="તમારો પ્રશ્ન લખો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
+            <button onclick="sendMessage(false)" class="btn btn-emerald" style="margin:0;">Send 🔒</button>
+            <button onclick="sendMessage(true)" class="btn btn-danger" style="margin:0;">⚠️ Hack Test</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://127.0.0.1:8000";
+    let currentUserEmail = localStorage.getItem("qshield_user_email") || "";
+
+    // જો યુઝર પહેલેથી લોગિન હોય તો સીધો ચેટ સ્ક્રીન પર લઈ જાઓ
+    window.onload = () => {
+        if (currentUserEmail) {
+            openChatScreen(currentUserEmail);
+        }
+    };
+
+    async function sendEmailOTP() {
+        const email = document.getElementById("user-email").value.trim();
+        if (!email) return alert("કૃપા કરીને તમારું Gmail લખો!");
+
+        const box = document.getElementById("otp-box");
+        box.style.display = "block";
+        box.innerText = "Measuring 20 Qubits & Sending Email...";
+
+        const res = await fetch(`${API_BASE}/api/send-quantum-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email })
+        });
+        const data = await res.json();
+        box.innerText = data.message;
+    }
+
+    async function verifyAndEnter() {
+        const email = document.getElementById("user-email").value.trim();
+        const otp = document.getElementById("otp-input").value.trim();
+
+        const res = await fetch(`${API_BASE}/api/login-verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: email, otp: otp })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            localStorage.setItem("qshield_user_email", email);
+            openChatScreen(email);
+        } else {
+            alert(data.message);
+        }
+    }
+
+    async function openChatScreen(email) {
+        currentUserEmail = email;
+        document.getElementById("login-screen").style.display = "none";
+        document.getElementById("chat-screen").style.display = "flex";
+        document.getElementById("top-badge").innerText = "🛡️ Auto-Guard Active";
+        document.getElementById("logout-btn").style.display = "inline-block";
+        document.getElementById("active-user-label").innerText = email;
+
+        const chatBox = document.getElementById("chat-messages");
+        const localKey = `qshield_chats_${email}`;
+
+        // 1. પહેલા LocalStorage માંથી તરત જૂની ચેટ બતાવો
+        const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
+        renderChats(localChats);
+
+        // 2. પછી Supabase Cloud માંથી Sync કરો (જો બીજા મોબાઈલથી ચેટ કરી હોય તો પણ દેખાય)
+        try {
+            const res = await fetch(`${API_BASE}/api/chat-history?email=${encodeURIComponent(email)}`);
+            const data = await res.json();
+            if (data.chats && data.chats.length > 0) {
+                localStorage.setItem(localKey, JSON.stringify(data.chats));
+                renderChats(data.chats);
+            }
+        } catch (err) {
+            console.log("Cloud sync skipped (using LocalStorage)");
+        }
+    }
+
+    function renderChats(chats) {
+        const chatBox = document.getElementById("chat-messages");
+        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમારી ચેટ હિસ્ટ્રી LocalStorage અને Supabase Cloud બંનેમાં સુરક્ષિત રહે છે. પૂછો!</div>`;
+        chats.forEach(c => {
+            chatBox.innerHTML += `<div class="msg msg-user">${c.user_prompt}</div>`;
+            chatBox.innerHTML += `
+                <div class="msg msg-ai">${c.ai_reply}
+                    <span class="crypto-tag">✅ Cloud Saved | 🔐 Cipher: ${c.encrypted_cipher}</span>
+                </div>`;
+        });
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMessage(isTampered) {
+        const input = document.getElementById("user-prompt");
+        const prompt = input.value.trim() || (isTampered ? "Tampered Packet Attack Test" : "");
+        if (!prompt) return;
+
+        const chatBox = document.getElementById("chat-messages");
+        chatBox.innerHTML += `<div class="msg msg-user">${prompt}</div>`;
+        if (!isTampered) input.value = "";
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const loadId = "load-" + Date.now();
+        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Encrypting & Syncing with Quantum Cloud...</div>`;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/quantum-ai-chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: currentUserEmail, prompt: prompt, tamper_packet: isTampered })
+            });
+            const data = await res.json();
+            document.getElementById(loadId).remove();
+
+            if (data.status === "BLOCKED") {
+                chatBox.innerHTML += `<div class="msg msg-danger">${data.alert}</div>`;
+            } else {
+                chatBox.innerHTML += `
+                    <div class="msg msg-ai">${data.ai_reply}
+                        <span class="crypto-tag">✅ ${data.security_log.bb84_status} | 🔐 Cipher: ${data.security_log.kyber_cipher_sent}</span>
+                    </div>`;
+
+                // LocalStorage અપડેટ કરો
+                const localKey = `qshield_chats_${currentUserEmail}`;
+                const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
+                localChats.push({
+                    user_prompt: prompt,
+                    encrypted_cipher: data.security_log.kyber_cipher_sent,
+                    ai_reply: data.ai_reply
+                });
+                localStorage.setItem(localKey, JSON.stringify(localChats));
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        } catch (err) {
+            document.getElementById(loadId).innerText = "Error: Backend સર્વર ચાલુ છે કે નહીં તે તપાસો.";
+        }
+    }
+
+    function logoutUser() {
+        localStorage.removeItem("qshield_user_email");
+        location.reload();
+    }
+</script>
+</body>
+</html>
