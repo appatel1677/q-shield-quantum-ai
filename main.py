@@ -105,7 +105,7 @@ def get_chat_history(email: str):
         return {"chats": []}
 
 def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, mime_type: Optional[str] = None, file_name: Optional[str] = None) -> str:
-    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+    models_to_try = ["gemini-4-hydrogen","gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
     contents_list = []
 
     if file_bytes:
