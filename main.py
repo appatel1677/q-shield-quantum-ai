@@ -150,7 +150,7 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
                 return response.text
         except Exception as e:
             last_err = str(e)
-            time.sleep(1)
+            time.sleep(2)
     return f"હાલ AI સર્વર પર વધુ ટ્રાફિક છે, ૫ સેકન્ડ પછી ફરી પ્રયાસ કરો. ({last_err[:60]})"
 
 @app.post("/api/quantum-ai-chat")
