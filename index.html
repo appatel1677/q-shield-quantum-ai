@@ -106,7 +106,7 @@
             gap: 12px;
         }
         .msg {
-            max-width: 86%;
+            max-width: 88%;
             padding: 11px 14px;
             border-radius: 16px;
             font-size: 14px;
@@ -129,13 +129,15 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 8px;
+            flex-wrap: wrap;
+            gap: 6px;
             margin-top: 8px;
             padding-top: 6px;
             border-top: 1px solid #334155;
         }
         .crypto-tag { font-family: monospace; font-size: 10px; color: #34d399; word-break: break-all; }
-        .tts-btn {
+        .action-btns { display: flex; gap: 6px; align-items: center; }
+        .tts-btn, .copy-btn {
             background: #0f172a;
             color: #38bdf8;
             border: 1px solid #38bdf8;
@@ -143,8 +145,9 @@
             padding: 3px 9px;
             font-size: 11px;
             cursor: pointer;
-            flex-shrink: 0;
+            white-space: nowrap;
         }
+        .copy-btn { color: #a7f3d0; border-color: #10b981; }
         #file-preview-bar {
             display: none;
             background: #1e293b;
@@ -332,6 +335,18 @@
         window.speechSynthesis.cancel();
     }
 
+    // જવાબ કોપી કરવા માટેનું ફંક્શન (WhatsApp/Group માં મોકલવા માટે)
+    function copyReplyText(rawText, btnElement) {
+        const cleanText = rawText.replace(/\*\*/g, "");
+        navigator.clipboard.writeText(cleanText).then(() => {
+            const oldText = btnElement.innerText;
+            btnElement.innerText = "✅ Copied!";
+            setTimeout(() => { btnElement.innerText = oldText; }, 2000);
+        }).catch(() => {
+            alert("કોપી કરવામાં ભૂલ આવી!");
+        });
+    }
+
     async function sendEmailOTP() {
         const email = document.getElementById("user-email").value.trim();
         if (!email) return alert("કૃપા કરીને તમારું Gmail લખો!");
@@ -400,15 +415,19 @@
         msgDiv.innerHTML = `${formatText(aiReply)}
             <div class="msg-footer">
                 <span class="crypto-tag">${cryptoStatus}</span>
-                <button class="tts-btn">🔊 સાંભળો</button>
+                <div class="action-btns">
+                    <button class="copy-btn">📋 Copy</button>
+                    <button class="tts-btn">🔊 સાંભળો</button>
+                </div>
             </div>`;
+        msgDiv.querySelector(".copy-btn").onclick = function() { copyReplyText(aiReply, this); };
         msgDiv.querySelector(".tts-btn").onclick = () => speakText(aiReply);
         chatBox.appendChild(msgDiv);
     }
 
     function renderChats(chats) {
         const chatBox = document.getElementById("chat-messages");
-        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>PDF, Camera, Voice Mic</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
+        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>PDF, Camera, Voice Mic</b>, <b>📋 Copy</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
         chats.forEach(c => {
             chatBox.innerHTML += `<div class="msg msg-user">${formatText(c.user_prompt)}</div>`;
             appendAIMessage(c.ai_reply, `✅ Cloud Saved | 🔐 ${c.encrypted_cipher}`);
@@ -427,7 +446,6 @@
         if (!isTampered) input.value = "";
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        // FormData દ્વારા સીધી PDF કે Photo ફાઇલ મોકલવી
         const formData = new FormData();
         formData.append("email", currentUserEmail);
         formData.append("prompt", prompt);
