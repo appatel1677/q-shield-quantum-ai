@@ -52,7 +52,6 @@
             padding: 5px 9px;
             cursor: pointer;
         }
-        /* Login Screen */
         #login-screen { padding: 32px 20px; text-align: center; margin: auto; width: 100%; }
         .input-field {
             width: 100%;
@@ -89,7 +88,6 @@
             color: #67e8f9;
             display: none;
         }
-        /* Chat Screen */
         #chat-screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
         .auto-bar {
             background: #064e3b;
@@ -147,30 +145,23 @@
             cursor: pointer;
             flex-shrink: 0;
         }
-        /* Attachment Preview Bar */
         #file-preview-bar {
             display: none;
             background: #1e293b;
-            padding: 6px 14px;
+            padding: 8px 14px;
             font-size: 12px;
             color: #38bdf8;
             justify-content: space-between;
             align-items: center;
             border-top: 1px solid #334155;
         }
-        /* Mobile Bottom Toolbar */
         .bottom-wrapper {
             background: #020617;
             border-top: 1px solid #1e293b;
             padding: 8px 10px;
             flex-shrink: 0;
         }
-        .media-tools {
-            display: flex;
-            gap: 8px;
-            margin-bottom: 8px;
-            align-items: center;
-        }
+        .media-tools { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
         .tool-btn {
             background: #1e293b;
             color: #e2e8f0;
@@ -229,7 +220,6 @@
         </div>
     </div>
 
-    <!-- 1. LOGIN SCREEN -->
     <div id="login-screen">
         <h2 style="margin-bottom:8px; font-size:22px;">Quantum Email Login</h2>
         <p style="color:#94a3b8; font-size:13px; margin-bottom:18px;">Qiskit 20 Qubits OTP વડે પ્રવેશ કરો.</p>
@@ -242,7 +232,6 @@
         <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open Chat</button>
     </div>
 
-    <!-- 2. MULTIMODAL CHAT SCREEN -->
     <div id="chat-screen">
         <div class="auto-bar">
             🛡️ <b>Auto-Guard ON</b> (<span id="active-user-label"></span>)
@@ -252,23 +241,20 @@
 
         <div id="file-preview-bar">
             <span id="file-name-label">📎 File Selected</span>
-            <button onclick="clearFile()" style="background:none; border:none; color:#f43f5e; font-weight:bold; cursor:pointer;">✖</button>
+            <button onclick="clearFile()" style="background:none; border:none; color:#f43f5e; font-weight:bold; cursor:pointer; font-size:15px;">✖</button>
         </div>
 
         <div class="bottom-wrapper">
-            <!-- Camera, File & Voice Mic Row -->
             <div class="media-tools">
                 <button class="tool-btn" onclick="document.getElementById('camera-input').click()">📷 Camera</button>
-                <button class="tool-btn" onclick="document.getElementById('file-input').click()">📎 File/PDF</button>
+                <button class="tool-btn" onclick="document.getElementById('file-input').click()">📎 PDF / File</button>
                 <button class="tool-btn" id="mic-btn" onclick="toggleVoiceMic()">🎤 Mic</button>
-                <button class="tool-btn" onclick="stopSpeaking()" style="margin-left:auto;">🔇 Stop Voice</button>
+                <button class="tool-btn" onclick="stopSpeaking()" style="margin-left:auto;">🔇 Stop</button>
             </div>
 
-            <!-- Hidden Inputs for Camera & File -->
             <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(this)">
-            <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none" onchange="handleFileSelect(this)">
+            <input type="file" id="file-input" accept=".pdf,application/pdf,image/*" style="display:none" onchange="handleFileSelect(this)">
 
-            <!-- Text Input & Send -->
             <div class="chat-input-area">
                 <input type="text" id="user-prompt" placeholder="લખો અથવા 🎤 Mic દબાવી બોલો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
                 <button onclick="sendMessage(false)" class="send-btn">Send 🔒</button>
@@ -281,9 +267,7 @@
 <script>
     const API_BASE = "https://q-shield-quantum-ai.onrender.com";
     let currentUserEmail = localStorage.getItem("qshield_user_email") || "";
-    let selectedFileBase64 = null;
-    let selectedFileMime = null;
-    let selectedFileName = null;
+    let selectedFileObject = null;
 
     window.onload = () => {
         if (currentUserEmail) openChatScreen(currentUserEmail);
@@ -298,38 +282,27 @@
             .replace(/\n/g, "<br>");
     }
 
-    // 1. Camera & File Handler
     function handleFileSelect(input) {
         const file = input.files[0];
         if (!file) return;
-        selectedFileName = file.name;
-        selectedFileMime = file.type || "application/octet-stream";
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            selectedFileBase64 = e.target.result;
-            document.getElementById("file-preview-bar").style.display = "flex";
-            document.getElementById("file-name-label").innerText = `📎 ${selectedFileName}`;
-        };
-        reader.readAsDataURL(file);
+        selectedFileObject = file;
+        document.getElementById("file-preview-bar").style.display = "flex";
+        document.getElementById("file-name-label").innerText = `📎 ${file.name} (${Math.round(file.size/1024)} KB)`;
     }
 
     function clearFile() {
-        selectedFileBase64 = null;
-        selectedFileMime = null;
-        selectedFileName = null;
+        selectedFileObject = null;
         document.getElementById("camera-input").value = "";
         document.getElementById("file-input").value = "";
         document.getElementById("file-preview-bar").style.display = "none";
     }
 
-    // 2. Voice Mic (Speech-to-Text)
     function toggleVoiceMic() {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) return alert("તમારા બ્રાઉઝરમાં Voice Mic સપોર્ટ નથી.");
 
         const recognition = new SpeechRecognition();
-        recognition.lang = "gu-IN"; // ગુજરાતી અને અંગ્રેજી બંને સમજશે
+        recognition.lang = "gu-IN";
         const micBtn = document.getElementById("mic-btn");
 
         recognition.onstart = () => {
@@ -347,14 +320,11 @@
         recognition.start();
     }
 
-    // 3. Text-to-Speech (AI જવાબ સાંભળવા માટે)
     function speakText(rawText) {
         window.speechSynthesis.cancel();
         const cleanText = rawText.replace(/\*\*/g, "").replace(/[#*_`]/g, "");
         const utterance = new SpeechSynthesisUtterance(cleanText);
-        // ગુજરાતી અક્ષરો હોય તો gu-IN નહીં તો en-IN
         utterance.lang = /[\u0A80-\u0AFF]/.test(cleanText) ? "gu-IN" : "en-IN";
-        utterance.rate = 1.0;
         window.speechSynthesis.speak(utterance);
     }
 
@@ -438,7 +408,7 @@
 
     function renderChats(chats) {
         const chatBox = document.getElementById("chat-messages");
-        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>Camera, PDF, Voice Mic</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
+        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>PDF, Camera, Voice Mic</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
         chats.forEach(c => {
             chatBox.innerHTML += `<div class="msg msg-user">${formatText(c.user_prompt)}</div>`;
             appendAIMessage(c.ai_reply, `✅ Cloud Saved | 🔐 ${c.encrypted_cipher}`);
@@ -448,33 +418,32 @@
 
     async function sendMessage(isTampered) {
         const input = document.getElementById("user-prompt");
-        const prompt = input.value.trim() || (isTampered ? "Tampered Packet Attack Test" : (selectedFileName ? "આ ફાઇલ/ફોટો સમજાવો" : ""));
-        if (!prompt && !selectedFileBase64) return;
+        const prompt = input.value.trim() || (isTampered ? "Tampered Packet Attack Test" : (selectedFileObject ? "આ PDF/ફોટોમાં શું લખ્યું છે તે વિગતવાર સમજાવો" : ""));
+        if (!prompt && !selectedFileObject) return;
 
-        const displayPrompt = selectedFileName ? `📎 [${selectedFileName}] ${prompt}` : prompt;
+        const displayPrompt = selectedFileObject ? `📎 [${selectedFileObject.name}] ${prompt}` : prompt;
         const chatBox = document.getElementById("chat-messages");
         chatBox.innerHTML += `<div class="msg msg-user">${formatText(displayPrompt)}</div>`;
         if (!isTampered) input.value = "";
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        const payload = {
-            email: currentUserEmail,
-            prompt: prompt,
-            file_base64: selectedFileBase64,
-            file_mime: selectedFileMime,
-            file_name: selectedFileName,
-            tamper_packet: isTampered
-        };
+        // FormData દ્વારા સીધી PDF કે Photo ફાઇલ મોકલવી
+        const formData = new FormData();
+        formData.append("email", currentUserEmail);
+        formData.append("prompt", prompt);
+        formData.append("tamper_packet", isTampered);
+        if (selectedFileObject) {
+            formData.append("file", selectedFileObject);
+        }
         clearFile();
 
         const loadId = "load-" + Date.now();
-        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Encrypting & Analyzing with Quantum AI...</div>`;
+        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Uploading, Encrypting & Analyzing with Quantum AI...</div>`;
 
         try {
             const res = await fetch(`${API_BASE}/api/quantum-ai-chat`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
+                body: formData
             });
             const data = await res.json();
             document.getElementById(loadId).remove();
