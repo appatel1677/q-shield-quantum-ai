@@ -2,54 +2,65 @@
 <html lang="gu">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Q-Shield AI | Quantum-Safe Cloud Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Q-Shield AI | Multimodal Quantum Chat</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background-color: #020617;
             color: #f8fafc;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             display: flex;
             justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 16px;
+            min-height: 100dvh;
         }
         .app-box {
             width: 100%;
             max-width: 780px;
             background: #0f172a;
-            border: 1px solid #1e293b;
-            border-radius: 20px;
-            overflow: hidden;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            border-left: 1px solid #1e293b;
+            border-right: 1px solid #1e293b;
         }
         .header {
             background: #020617;
-            padding: 16px 24px;
+            padding: 12px 14px;
             border-bottom: 1px solid #1e293b;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-shrink: 0;
         }
-        .header h1 { font-size: 19px; color: #22d3ee; }
+        .header h1 { font-size: 16px; color: #22d3ee; }
+        .header-right { display: flex; align-items: center; gap: 6px; }
         .status-pill {
-            font-size: 12px;
-            padding: 4px 12px;
+            font-size: 11px;
+            padding: 4px 10px;
             border-radius: 20px;
             background: rgba(16, 185, 129, 0.15);
             color: #34d399;
             border: 1px solid rgba(16, 185, 129, 0.4);
         }
-        #login-screen { padding: 36px 28px; text-align: center; }
+        .btn-logout {
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            border-radius: 8px;
+            font-size: 11px;
+            padding: 5px 9px;
+            cursor: pointer;
+        }
+        /* Login Screen */
+        #login-screen { padding: 32px 20px; text-align: center; margin: auto; width: 100%; }
         .input-field {
             width: 100%;
-            max-width: 380px;
-            padding: 12px 16px;
+            max-width: 360px;
+            padding: 13px 16px;
             margin: 10px auto;
             display: block;
-            border-radius: 10px;
+            border-radius: 12px;
             border: 1px solid #334155;
             background: #020617;
             color: white;
@@ -58,20 +69,18 @@
         .btn {
             padding: 12px 20px;
             border: none;
-            border-radius: 10px;
-            font-weight: bold;
+            border-radius: 12px;
+            font-weight: 600;
             font-size: 14px;
             cursor: pointer;
             margin: 6px 4px;
             color: white;
         }
-        .btn-cyan { background: #0891b2; }
-        .btn-emerald { background: #059669; }
-        .btn-danger { background: #be123c; font-size: 12px; padding: 8px 12px; }
-        .btn-logout { background: #334155; font-size: 11px; padding: 5px 10px; margin-left: 8px; }
+        .btn-cyan { background: #0891b2; width: 100%; max-width: 360px; }
+        .btn-emerald { background: #059669; width: 100%; max-width: 360px; }
         .otp-banner {
             margin: 12px auto;
-            max-width: 380px;
+            max-width: 360px;
             padding: 10px;
             background: #020617;
             border: 1px dashed #22d3ee;
@@ -80,68 +89,132 @@
             color: #67e8f9;
             display: none;
         }
-        #chat-screen { display: none; flex-direction: column; height: 80vh; }
+        /* Chat Screen */
+        #chat-screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
         .auto-bar {
             background: #064e3b;
             color: #a7f3d0;
-            padding: 8px 20px;
-            font-size: 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
+            padding: 6px 12px;
+            font-size: 11px;
+            text-align: center;
+            flex-shrink: 0;
         }
         .messages {
             flex: 1;
-            padding: 20px;
+            padding: 14px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 12px;
         }
         .msg {
-            max-width: 82%;
-            padding: 12px 16px;
-            border-radius: 14px;
+            max-width: 86%;
+            padding: 11px 14px;
+            border-radius: 16px;
             font-size: 14px;
-            line-height: 1.5;
-            white-space: pre-wrap;
+            line-height: 1.55;
+            word-wrap: break-word;
         }
-        .msg-user { align-self: flex-end; background: #4f46e5; color: white; }
-        .msg-ai { align-self: flex-start; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
+        .msg-user { align-self: flex-end; background: #4f46e5; color: white; border-bottom-right-radius: 4px; }
+        .msg-ai { align-self: flex-start; background: #1e293b; color: #f1f5f9; border: 1px solid #334155; border-bottom-left-radius: 4px; }
         .msg-danger {
             align-self: center;
-            background: rgba(136, 19, 55, 0.85);
+            max-width: 95%;
+            background: rgba(136, 19, 55, 0.9);
             border: 1px solid #f43f5e;
             color: #fecdd3;
             text-align: center;
-            font-weight: bold;
+            font-weight: 600;
+            font-size: 13px;
         }
-        .crypto-tag {
-            display: block;
-            font-family: monospace;
-            font-size: 11px;
-            color: #34d399;
+        .msg-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
             margin-top: 8px;
             padding-top: 6px;
             border-top: 1px solid #334155;
         }
-        .chat-input-area {
-            padding: 14px;
+        .crypto-tag { font-family: monospace; font-size: 10px; color: #34d399; word-break: break-all; }
+        .tts-btn {
+            background: #0f172a;
+            color: #38bdf8;
+            border: 1px solid #38bdf8;
+            border-radius: 12px;
+            padding: 3px 9px;
+            font-size: 11px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        /* Attachment Preview Bar */
+        #file-preview-bar {
+            display: none;
+            background: #1e293b;
+            padding: 6px 14px;
+            font-size: 12px;
+            color: #38bdf8;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #334155;
+        }
+        /* Mobile Bottom Toolbar */
+        .bottom-wrapper {
             background: #020617;
             border-top: 1px solid #1e293b;
+            padding: 8px 10px;
+            flex-shrink: 0;
+        }
+        .media-tools {
             display: flex;
             gap: 8px;
+            margin-bottom: 8px;
             align-items: center;
         }
-        .chat-input-area input {
+        .tool-btn {
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 5px 11px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mic-active { background: #be123c !important; border-color: #f43f5e !important; color: white !important; }
+        .chat-input-area { display: flex; gap: 6px; align-items: center; }
+        .chat-input-area input[type="text"] {
             flex: 1;
-            padding: 12px 16px;
-            border-radius: 12px;
+            min-width: 0;
+            padding: 10px 14px;
+            border-radius: 20px;
             border: 1px solid #334155;
             background: #0f172a;
             color: white;
-            font-size: 15px;
+            font-size: 14px;
             outline: none;
+        }
+        .send-btn {
+            background: #059669;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 14px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .hack-btn {
+            background: #be123c;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 10px 10px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
         }
     </style>
 </head>
@@ -149,70 +222,164 @@
 
 <div class="app-box">
     <div class="header">
-        <h1>⚛️ Q-Shield AI Assistant</h1>
-        <div>
+        <h1>⚛️ Q-Shield AI</h1>
+        <div class="header-right">
             <span class="status-pill" id="top-badge">Locked</span>
-            <button id="logout-btn" onclick="logoutUser()" class="btn btn-logout" style="display:none;">Logout</button>
+            <button id="logout-btn" onclick="logoutUser()" class="btn-logout" style="display:none;">Logout</button>
         </div>
     </div>
 
-    <!-- 1. EMAIL QUANTUM OTP LOGIN -->
+    <!-- 1. LOGIN SCREEN -->
     <div id="login-screen">
-        <h2 style="margin-bottom:8px;">Quantum Email Login</h2>
-        <p style="color:#94a3b8; font-size:14px; margin-bottom:20px;">
-            તમારું Gmail નાખો. Qiskit 20 Qubits માંથી OTP જનરેટ કરીને તમારા ઈમેલ પર મોકલશે.
-        </p>
+        <h2 style="margin-bottom:8px; font-size:22px;">Quantum Email Login</h2>
+        <p style="color:#94a3b8; font-size:13px; margin-bottom:18px;">Qiskit 20 Qubits OTP વડે પ્રવેશ કરો.</p>
 
-        <input type="email" id="user-email" class="input-field" placeholder="તમારું Gmail લખો (દા.ત. abc@gmail.com)">
-        <button onclick="sendEmailOTP()" class="btn btn-cyan">1. Send Quantum OTP to Email</button>
+        <input type="email" id="user-email" class="input-field" placeholder="તમારું Gmail લખો...">
+        <button onclick="sendEmailOTP()" class="btn btn-cyan">1. Get Quantum OTP</button>
         <div id="otp-box" class="otp-banner"></div>
 
-        <input type="text" id="otp-input" class="input-field" placeholder="ઈમેલમાં આવેલો 6-Digit OTP નાખો">
-        <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open Cloud Chat</button>
+        <input type="text" id="otp-input" class="input-field" placeholder="6-Digit Quantum OTP નાખો">
+        <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open Chat</button>
     </div>
 
-    <!-- 2. CLOUD & LOCALSTORAGE SYNCED CHAT SCREEN -->
+    <!-- 2. MULTIMODAL CHAT SCREEN -->
     <div id="chat-screen">
         <div class="auto-bar">
-            <span>🛡️ <b>Auto-Guard & Cloud Sync ON</b> (<span id="active-user-label"></span>)</span>
+            🛡️ <b>Auto-Guard ON</b> (<span id="active-user-label"></span>)
         </div>
 
         <div class="messages" id="chat-messages"></div>
 
-        <div class="chat-input-area">
-            <input type="text" id="user-prompt" placeholder="તમારો પ્રશ્ન લખો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
-            <button onclick="sendMessage(false)" class="btn btn-emerald" style="margin:0;">Send 🔒</button>
-            <button onclick="sendMessage(true)" class="btn btn-danger" style="margin:0;">⚠️ Hack Test</button>
+        <div id="file-preview-bar">
+            <span id="file-name-label">📎 File Selected</span>
+            <button onclick="clearFile()" style="background:none; border:none; color:#f43f5e; font-weight:bold; cursor:pointer;">✖</button>
+        </div>
+
+        <div class="bottom-wrapper">
+            <!-- Camera, File & Voice Mic Row -->
+            <div class="media-tools">
+                <button class="tool-btn" onclick="document.getElementById('camera-input').click()">📷 Camera</button>
+                <button class="tool-btn" onclick="document.getElementById('file-input').click()">📎 File/PDF</button>
+                <button class="tool-btn" id="mic-btn" onclick="toggleVoiceMic()">🎤 Mic</button>
+                <button class="tool-btn" onclick="stopSpeaking()" style="margin-left:auto;">🔇 Stop Voice</button>
+            </div>
+
+            <!-- Hidden Inputs for Camera & File -->
+            <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="handleFileSelect(this)">
+            <input type="file" id="file-input" accept="image/*,.pdf,.txt" style="display:none" onchange="handleFileSelect(this)">
+
+            <!-- Text Input & Send -->
+            <div class="chat-input-area">
+                <input type="text" id="user-prompt" placeholder="લખો અથવા 🎤 Mic દબાવી બોલો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
+                <button onclick="sendMessage(false)" class="send-btn">Send 🔒</button>
+                <button onclick="sendMessage(true)" class="hack-btn">⚠️ Hack</button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-    const API_BASE = "https://q-shield-quantum-ai.onrender.com";
+    const API_BASE = "https://a-shield-quantum.onrender.com";
     let currentUserEmail = localStorage.getItem("qshield_user_email") || "";
+    let selectedFileBase64 = null;
+    let selectedFileMime = null;
+    let selectedFileName = null;
 
-    // જો યુઝર પહેલેથી લોગિન હોય તો સીધો ચેટ સ્ક્રીન પર લઈ જાઓ
     window.onload = () => {
-        if (currentUserEmail) {
-            openChatScreen(currentUserEmail);
-        }
+        if (currentUserEmail) openChatScreen(currentUserEmail);
     };
+
+    function formatText(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+            .replace(/\n/g, "<br>");
+    }
+
+    // 1. Camera & File Handler
+    function handleFileSelect(input) {
+        const file = input.files[0];
+        if (!file) return;
+        selectedFileName = file.name;
+        selectedFileMime = file.type || "application/octet-stream";
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            selectedFileBase64 = e.target.result;
+            document.getElementById("file-preview-bar").style.display = "flex";
+            document.getElementById("file-name-label").innerText = `📎 ${selectedFileName}`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearFile() {
+        selectedFileBase64 = null;
+        selectedFileMime = null;
+        selectedFileName = null;
+        document.getElementById("camera-input").value = "";
+        document.getElementById("file-input").value = "";
+        document.getElementById("file-preview-bar").style.display = "none";
+    }
+
+    // 2. Voice Mic (Speech-to-Text)
+    function toggleVoiceMic() {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return alert("તમારા બ્રાઉઝરમાં Voice Mic સપોર્ટ નથી.");
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = "gu-IN"; // ગુજરાતી અને અંગ્રેજી બંને સમજશે
+        const micBtn = document.getElementById("mic-btn");
+
+        recognition.onstart = () => {
+            micBtn.classList.add("mic-active");
+            micBtn.innerText = "🔴 Listening...";
+        };
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            document.getElementById("user-prompt").value += (document.getElementById("user-prompt").value ? " " : "") + transcript;
+        };
+        recognition.onend = () => {
+            micBtn.classList.remove("mic-active");
+            micBtn.innerText = "🎤 Mic";
+        };
+        recognition.start();
+    }
+
+    // 3. Text-to-Speech (AI જવાબ સાંભળવા માટે)
+    function speakText(rawText) {
+        window.speechSynthesis.cancel();
+        const cleanText = rawText.replace(/\*\*/g, "").replace(/[#*_`]/g, "");
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        // ગુજરાતી અક્ષરો હોય તો gu-IN નહીં તો en-IN
+        utterance.lang = /[\u0A80-\u0AFF]/.test(cleanText) ? "gu-IN" : "en-IN";
+        utterance.rate = 1.0;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function stopSpeaking() {
+        window.speechSynthesis.cancel();
+    }
 
     async function sendEmailOTP() {
         const email = document.getElementById("user-email").value.trim();
         if (!email) return alert("કૃપા કરીને તમારું Gmail લખો!");
-
         const box = document.getElementById("otp-box");
         box.style.display = "block";
-        box.innerText = "Measuring 20 Qubits & Sending Email...";
+        box.innerText = "Measuring 20 Qubits & Sending OTP...";
 
-        const res = await fetch(`${API_BASE}/api/send-quantum-otp`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: email })
-        });
-        const data = await res.json();
-        box.innerText = data.message;
+        try {
+            const res = await fetch(`${API_BASE}/api/send-quantum-otp`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email })
+            });
+            const data = await res.json();
+            box.innerText = data.message;
+        } catch (e) {
+            box.innerText = "Server જાગી રહ્યું છે, ૧૫ સેકન્ડ પછી ફરી દબાવો.";
+        }
     }
 
     async function verifyAndEnter() {
@@ -238,18 +405,14 @@
         currentUserEmail = email;
         document.getElementById("login-screen").style.display = "none";
         document.getElementById("chat-screen").style.display = "flex";
-        document.getElementById("top-badge").innerText = "🛡️ Auto-Guard Active";
+        document.getElementById("top-badge").innerText = "🛡️ Protected";
         document.getElementById("logout-btn").style.display = "inline-block";
         document.getElementById("active-user-label").innerText = email;
 
-        const chatBox = document.getElementById("chat-messages");
         const localKey = `qshield_chats_${email}`;
-
-        // 1. પહેલા LocalStorage માંથી તરત જૂની ચેટ બતાવો
         const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
         renderChats(localChats);
 
-        // 2. પછી Supabase Cloud માંથી Sync કરો (જો બીજા મોબાઈલથી ચેટ કરી હોય તો પણ દેખાય)
         try {
             const res = await fetch(`${API_BASE}/api/chat-history?email=${encodeURIComponent(email)}`);
             const data = await res.json();
@@ -257,42 +420,61 @@
                 localStorage.setItem(localKey, JSON.stringify(data.chats));
                 renderChats(data.chats);
             }
-        } catch (err) {
-            console.log("Cloud sync skipped (using LocalStorage)");
-        }
+        } catch (err) {}
+    }
+
+    function appendAIMessage(aiReply, cryptoStatus) {
+        const chatBox = document.getElementById("chat-messages");
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "msg msg-ai";
+        msgDiv.innerHTML = `${formatText(aiReply)}
+            <div class="msg-footer">
+                <span class="crypto-tag">${cryptoStatus}</span>
+                <button class="tts-btn">🔊 સાંભળો</button>
+            </div>`;
+        msgDiv.querySelector(".tts-btn").onclick = () => speakText(aiReply);
+        chatBox.appendChild(msgDiv);
     }
 
     function renderChats(chats) {
         const chatBox = document.getElementById("chat-messages");
-        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમારી ચેટ હિસ્ટ્રી LocalStorage અને Supabase Cloud બંનેમાં સુરક્ષિત રહે છે. પૂછો!</div>`;
+        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>Camera, PDF, Voice Mic</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
         chats.forEach(c => {
-            chatBox.innerHTML += `<div class="msg msg-user">${c.user_prompt}</div>`;
-            chatBox.innerHTML += `
-                <div class="msg msg-ai">${c.ai_reply}
-                    <span class="crypto-tag">✅ Cloud Saved | 🔐 Cipher: ${c.encrypted_cipher}</span>
-                </div>`;
+            chatBox.innerHTML += `<div class="msg msg-user">${formatText(c.user_prompt)}</div>`;
+            appendAIMessage(c.ai_reply, `✅ Cloud Saved | 🔐 ${c.encrypted_cipher}`);
         });
         chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     async function sendMessage(isTampered) {
         const input = document.getElementById("user-prompt");
-        const prompt = input.value.trim() || (isTampered ? "Tampered Packet Attack Test" : "");
-        if (!prompt) return;
+        const prompt = input.value.trim() || (isTampered ? "Tampered Packet Attack Test" : (selectedFileName ? "આ ફાઇલ/ફોટો સમજાવો" : ""));
+        if (!prompt && !selectedFileBase64) return;
 
+        const displayPrompt = selectedFileName ? `📎 [${selectedFileName}] ${prompt}` : prompt;
         const chatBox = document.getElementById("chat-messages");
-        chatBox.innerHTML += `<div class="msg msg-user">${prompt}</div>`;
+        chatBox.innerHTML += `<div class="msg msg-user">${formatText(displayPrompt)}</div>`;
         if (!isTampered) input.value = "";
         chatBox.scrollTop = chatBox.scrollHeight;
 
+        const payload = {
+            email: currentUserEmail,
+            prompt: prompt,
+            file_base64: selectedFileBase64,
+            file_mime: selectedFileMime,
+            file_name: selectedFileName,
+            tamper_packet: isTampered
+        };
+        clearFile();
+
         const loadId = "load-" + Date.now();
-        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Encrypting & Syncing with Quantum Cloud...</div>`;
+        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Encrypting & Analyzing with Quantum AI...</div>`;
 
         try {
             const res = await fetch(`${API_BASE}/api/quantum-ai-chat`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: currentUserEmail, prompt: prompt, tamper_packet: isTampered })
+                body: JSON.stringify(payload)
             });
             const data = await res.json();
             document.getElementById(loadId).remove();
@@ -300,16 +482,12 @@
             if (data.status === "BLOCKED") {
                 chatBox.innerHTML += `<div class="msg msg-danger">${data.alert}</div>`;
             } else {
-                chatBox.innerHTML += `
-                    <div class="msg msg-ai">${data.ai_reply}
-                        <span class="crypto-tag">✅ ${data.security_log.bb84_status} | 🔐 Cipher: ${data.security_log.kyber_cipher_sent}</span>
-                    </div>`;
+                appendAIMessage(data.ai_reply, `✅ ${data.security_log.bb84_status} | 🔐 ${data.security_log.kyber_cipher_sent}`);
 
-                // LocalStorage અપડેટ કરો
                 const localKey = `qshield_chats_${currentUserEmail}`;
                 const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
                 localChats.push({
-                    user_prompt: prompt,
+                    user_prompt: displayPrompt,
                     encrypted_cipher: data.security_log.kyber_cipher_sent,
                     ai_reply: data.ai_reply
                 });
@@ -317,11 +495,12 @@
             }
             chatBox.scrollTop = chatBox.scrollHeight;
         } catch (err) {
-            document.getElementById(loadId).innerText = "Error: Backend સર્વર ચાલુ છે કે નહીં તે તપાસો.";
+            document.getElementById(loadId).innerText = "⚠️ Server જાગી રહ્યું છે, ૧૫ સેકન્ડ પછી ફરી પ્રયાસ કરો.";
         }
     }
 
     function logoutUser() {
+        window.speechSynthesis.cancel();
         localStorage.removeItem("qshield_user_email");
         location.reload();
     }

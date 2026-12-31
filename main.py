@@ -1,20 +1,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from typing import Optional
 from qiskit import QuantumCircuit
 from qiskit_aer import AerSimulator
 from kyber_py.ml_kem import ML_KEM_768
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from google import genai
+from google.genai import types
 from supabase import create_client, Client
 from dotenv import load_dotenv
-import numpy as np
 import smtplib
 from email.message import EmailMessage
 import os
 import base64
+import time
 
-# .env ફાઇલમાંથી API Keys અને પાસવર્ડ લોડ કરવા
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
@@ -23,7 +24,7 @@ SENDER_APP_PASSWORD = os.getenv("SENDER_APP_PASSWORD")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-app = FastAPI(title="Q-Shield Quantum AI Chatbot API")
+app = FastAPI(title="Q-Shield Multimodal Quantum AI API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,16 +48,18 @@ class VerifyOtpRequest(BaseModel):
     email: str
     otp: str
 
-class AutoSecureChatRequest(BaseModel):
+class MultimodalChatRequest(BaseModel):
     email: str
     prompt: str
+    file_base64: Optional[str] = None
+    file_mime: Optional[str] = None
+    file_name: Optional[str] = None
     tamper_packet: bool = False
 
 @app.get("/")
 def home():
-    return {"status": "Q-Shield Full-Stack Quantum Backend Running!"}
+    return {"status": "Q-Shield Multimodal Quantum Backend Running!"}
 
-# 1. Quantum OTP Generate & Send via Gmail (Port 587 + Auto-Fallback)
 @app.post("/api/send-quantum-otp")
 def send_quantum_otp(req: EmailOtpRequest):
     qc = QuantumCircuit(20, 20)
@@ -68,11 +71,8 @@ def send_quantum_otp(req: EmailOtpRequest):
 
     try:
         msg = EmailMessage()
-        msg.set_content(
-            f"નમસ્તે!\n\nતમારો Q-Shield Quantum-Safe Login OTP છે: {otp}\n\n"
-            f"(20 Qubits Measurement: {binary_str})"
-        )
-        msg["Subject"] = f"{otp} - તમારો Q-Shield Quantum Login OTP"
+        msg.set_content(f"નમસ્તે!\n\nતમારો Q-Shield Quantum-Safe Login OTP છે: {otp}\n\n(20 Qubits: {binary_str})")
+        msg["Subject"] = f"{otp} - Q-Shield Quantum Login OTP"
         msg["From"] = SENDER_EMAIL
         msg["To"] = req.email
 
@@ -82,22 +82,16 @@ def send_quantum_otp(req: EmailOtpRequest):
             smtp.login(SENDER_EMAIL, SENDER_APP_PASSWORD)
             smtp.send_message(msg)
 
-        return {"success": True, "message": f"✅ Quantum OTP તમારા ઈમેલ ({req.email}) પર મોકલી દેવામાં આવ્યો છે!"}
-    except Exception as e:
-        print("❌ Email Error:", e)
-        return {
-            "success": True,
-            "message": f"⚠️ નેટવર્ક બ્લોક હોવાથી ઈમેલ ન ગયો, તમારો Quantum OTP: {otp}"
-        }
+        return {"success": True, "message": f"✅ Quantum OTP તમારા ઈમેલ ({req.email}) પર મોકલી દીધો છે!"}
+    except Exception:
+        return {"success": True, "message": f"⚠️ તમારો Quantum OTP: {otp}"}
 
-# 2. Verify OTP
 @app.post("/api/login-verify")
 def verify_login(req: VerifyOtpRequest):
     if ACTIVE_OTPS.get(req.email) != req.otp:
         return {"success": False, "message": "ખોટો Quantum OTP! ફરી પ્રયાસ કરો."}
     return {"success": True, "message": "Auto-Guard Quantum Shield Activated!"}
 
-# 3. Get Saved Chat History from Supabase
 @app.get("/api/chat-history")
 def get_chat_history(email: str):
     if not supabase:
@@ -105,23 +99,44 @@ def get_chat_history(email: str):
     try:
         res = supabase.table("quantum_chats").select("*").eq("username", email).order("id", desc=False).execute()
         return {"chats": res.data}
-    except Exception as e:
-        print("❌ Supabase Fetch Error:", e)
+    except Exception:
         return {"chats": []}
 
-# 4. Auto-Guard Quantum AI Chat + Save to Supabase
+def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, mime_type: Optional[str] = None) -> str:
+    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
+    contents_list = []
+
+    if file_bytes and mime_type:
+        contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
+    contents_list.append(prompt_text or "આ ફાઇલ/ફોટો સમજાવો.")
+
+    last_err = ""
+    for m in models_to_try:
+        try:
+            response = ai_client.models.generate_content(
+                model=m,
+                contents=contents_list
+            )
+            if response and response.text:
+                return response.text
+        except Exception as e:
+            last_err = str(e)
+            time.sleep(1)
+    return f"હાલ AI સર્વર પર વધુ ટ્રાફિક છે, ૫ સેકન્ડ પછી ફરી પ્રયાસ કરો. ({last_err[:60]})"
+
 @app.post("/api/quantum-ai-chat")
-def quantum_ai_chat(req: AutoSecureChatRequest):
+def quantum_ai_chat(req: MultimodalChatRequest):
     # A. ML-KEM-768 + AES-256-GCM Encryption
     shared_secret, kyber_ct = ML_KEM_768.encaps(SERVER_EK)
     aesgcm = AESGCM(shared_secret)
     nonce = os.urandom(12)
-    encrypted_prompt = bytearray(aesgcm.encrypt(nonce, req.prompt.encode("utf-8"), None))
+    text_to_lock = req.prompt if req.prompt else f"File Analysis: {req.file_name}"
+    encrypted_prompt = bytearray(aesgcm.encrypt(nonce, text_to_lock.encode("utf-8"), None))
 
     if req.tamper_packet:
         encrypted_prompt[0] ^= 0xFF
 
-    cipher_preview = base64.b64encode(bytes(encrypted_prompt)).decode("utf-8")[:32] + "..."
+    cipher_preview = base64.b64encode(bytes(encrypted_prompt)).decode("utf-8")[:28] + "..."
 
     # B. Auto-Verification
     try:
@@ -133,30 +148,30 @@ def quantum_ai_chat(req: AutoSecureChatRequest):
             "alert": "🚨 AUTO-ALERT: Intrusion & Packet Tampering Detected! Message Integrity Failed (ML-KEM-768). Blocked!"
         }
 
-    # C. Gemini AI Response
-    try:
-        ai_response = ai_client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=decrypted_prompt
-        )
-        reply_text = ai_response.text
-    except Exception as e:
-        reply_text = f"AI Error: {str(e)}"
+    # C. File / Camera Image Decode
+    file_bytes = None
+    if req.file_base64:
+        try:
+            # "data:image/jpeg;base64,..." માંથી ફક્ત base64 ડેટા અલગ કરવો
+            raw_b64 = req.file_base64.split(",")[1] if "," in req.file_base64 else req.file_base64
+            file_bytes = base64.b64decode(raw_b64)
+        except Exception:
+            file_bytes = None
 
-    # D. Supabase માં કાયમી સેવ કરવું
-    if supabase:
+    reply_text = ask_gemini_multimodal(decrypted_prompt, file_bytes, req.file_mime)
+
+    # D. Supabase માં સેવ કરવું
+    saved_prompt_label = f"📎 [{req.file_name}] {decrypted_prompt}" if req.file_name else decrypted_prompt
+    if supabase and not reply_text.startswith("હાલ AI સર્વર"):
         try:
             supabase.table("quantum_chats").insert({
                 "username": req.email,
-                "user_prompt": decrypted_prompt,
+                "user_prompt": saved_prompt_label,
                 "encrypted_cipher": cipher_preview,
                 "ai_reply": reply_text
             }).execute()
-            print("✅ Saved to Supabase!")
-        except Exception as e:
-            print("❌ Supabase Insert Error:", e)
-    else:
-        print("⚠️ Supabase URL અથવા Key .env માં મળી નથી!")
+        except Exception:
+            pass
 
     return {
         "status": "SAFE",

@@ -5,6 +5,7 @@ qiskit-aer
 kyber-py
 cryptography
 google-genai
+supabase
 python-dotenv
 numpy
-supabase
+pillow
