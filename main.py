@@ -10,6 +10,8 @@ from google import genai
 from google.genai import types
 from supabase import create_client, Client
 from dotenv import load_dotenv
+from pypdf import PdfReader
+import io
 import smtplib
 from email.message import EmailMessage
 import os
@@ -102,13 +104,35 @@ def get_chat_history(email: str):
     except Exception:
         return {"chats": []}
 
-def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, mime_type: Optional[str] = None) -> str:
+def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, mime_type: Optional[str] = None, file_name: Optional[str] = None) -> str:
     models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]
     contents_list = []
 
-    if file_bytes and mime_type:
-        contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
-    contents_list.append(prompt_text or "આ ફાઇલ/ફોટો સમજાવો.")
+    if file_bytes:
+        is_pdf = (mime_type and "pdf" in mime_type.lower()) or (file_name and file_name.lower().endswith(".pdf"))
+        if is_pdf:
+            try:
+                reader = PdfReader(io.BytesIO(file_bytes))
+                extracted_text = ""
+                for page in reader.pages[:15]:  # પ્રથમ 15 પાના સુધીનું ટેક્સ્ટ વાંચશે
+                    extracted_text += (page.extract_text() or "") + "\n"
+                
+                if extracted_text.strip():
+                    contents_list.append(f"નીચે અપલોડ કરેલી PDF ફાઇલ ({file_name}) ની વિગત છે:\n\n{extracted_text}\n\nયુઝરનો પ્રશ્ન: {prompt_text}")
+                else:
+                    # જો સ્કેન કરેલી PDF હોય તો સીધી PDF બાઇટ્સ મોકલવી
+                    contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type="application/pdf"))
+                    contents_list.append(prompt_text or "આ PDF સમજાવો.")
+            except Exception:
+                contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type="application/pdf"))
+                contents_list.append(prompt_text or "આ PDF સમજાવો.")
+        else:
+            # Image (Camera / Photo) માટે
+            valid_mime = mime_type if (mime_type and mime_type.startswith("image/")) else "image/jpeg"
+            contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type=valid_mime))
+            contents_list.append(prompt_text or "આ ફોટોમાં શું છે તે સમજાવો.")
+    else:
+        contents_list.append(prompt_text)
 
     last_err = ""
     for m in models_to_try:
@@ -126,7 +150,6 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
 
 @app.post("/api/quantum-ai-chat")
 def quantum_ai_chat(req: MultimodalChatRequest):
-    # A. ML-KEM-768 + AES-256-GCM Encryption
     shared_secret, kyber_ct = ML_KEM_768.encaps(SERVER_EK)
     aesgcm = AESGCM(shared_secret)
     nonce = os.urandom(12)
@@ -138,7 +161,6 @@ def quantum_ai_chat(req: MultimodalChatRequest):
 
     cipher_preview = base64.b64encode(bytes(encrypted_prompt)).decode("utf-8")[:28] + "..."
 
-    # B. Auto-Verification
     try:
         server_secret = ML_KEM_768.decaps(SERVER_DK, kyber_ct)
         decrypted_prompt = AESGCM(server_secret).decrypt(nonce, bytes(encrypted_prompt), None).decode("utf-8")
@@ -148,19 +170,16 @@ def quantum_ai_chat(req: MultimodalChatRequest):
             "alert": "🚨 AUTO-ALERT: Intrusion & Packet Tampering Detected! Message Integrity Failed (ML-KEM-768). Blocked!"
         }
 
-    # C. File / Camera Image Decode
     file_bytes = None
     if req.file_base64:
         try:
-            # "data:image/jpeg;base64,..." માંથી ફક્ત base64 ડેટા અલગ કરવો
             raw_b64 = req.file_base64.split(",")[1] if "," in req.file_base64 else req.file_base64
             file_bytes = base64.b64decode(raw_b64)
         except Exception:
             file_bytes = None
 
-    reply_text = ask_gemini_multimodal(decrypted_prompt, file_bytes, req.file_mime)
+    reply_text = ask_gemini_multimodal(decrypted_prompt, file_bytes, req.file_mime, req.file_name)
 
-    # D. Supabase માં સેવ કરવું
     saved_prompt_label = f"📎 [{req.file_name}] {decrypted_prompt}" if req.file_name else decrypted_prompt
     if supabase and not reply_text.startswith("હાલ AI સર્વર"):
         try:
