@@ -25,7 +25,7 @@ SENDER_APP_PASSWORD = os.getenv("SENDER_APP_PASSWORD")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-app = FastAPI(title="Q-Shield Super App API (AI + Chat + VC)")
+app = FastAPI(title="Q-Shield Super App API (Mobile ID + Chat + VC + Voice + AI)")
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,37 +42,47 @@ simulator = AerSimulator()
 SERVER_EK, SERVER_DK = ML_KEM_768.keygen()
 ACTIVE_OTPS = {}
 
-class EmailOtpRequest(BaseModel):
+class MobileOtpRequest(BaseModel):
+    mobile: str
     email: str
 
 class VerifyOtpRequest(BaseModel):
-    email: str
+    mobile: str
     otp: str
 
 class DirectMessageRequest(BaseModel):
-    sender_email: str
-    receiver_email: str
+    sender_mobile: str
+    receiver_mobile: str
     message_text: str
     is_call_invite: bool = False
+    call_type: Optional[str] = "video"
     call_room_id: Optional[str] = None
 
 @app.get("/")
 def home():
-    return {"status": "Q-Shield Super App (AI + Quantum Chat + Video Call) Running!"}
+    return {"status": "Q-Shield Mobile Quantum Super App Running!"}
 
+# 1. Mobile Number + Email Quantum OTP
 @app.post("/api/send-quantum-otp")
-def send_quantum_otp(req: EmailOtpRequest):
+def send_quantum_otp(req: MobileOtpRequest):
+    clean_mobile = "".join(filter(str.isdigit, req.mobile))[-10:]
+    if len(clean_mobile) != 10:
+        return {"success": False, "message": "❌ કૃપા કરીને સાચો 10-અંકનો મોબાઈલ નંબર નાખો!"}
+
     qc = QuantumCircuit(20, 20)
     qc.h(range(20))
     qc.measure(range(20), range(20))
     binary_str = list(simulator.run(qc, shots=1).result().get_counts().keys())[0]
     otp = str(int(binary_str, 2) % 900000 + 100000)
-    ACTIVE_OTPS[req.email] = otp
+    ACTIVE_OTPS[clean_mobile] = otp
 
     try:
         msg = EmailMessage()
-        msg.set_content(f"નમસ્તે!\n\nતમારો Q-Shield Quantum-Safe Login OTP છે: {otp}\n\n(20 Qubits: {binary_str})")
-        msg["Subject"] = f"{otp} - Q-Shield Quantum Login OTP"
+        msg.set_content(
+            f"નમસ્તે!\n\nતમારા મોબાઈલ નંબર ({clean_mobile}) માટે Q-Shield Quantum OTP છે: {otp}\n\n"
+            f"(20 Qubits Superposition: {binary_str})"
+        )
+        msg["Subject"] = f"{otp} - Q-Shield Mobile Login OTP"
         msg["From"] = SENDER_EMAIL
         msg["To"] = req.email
 
@@ -88,16 +98,17 @@ def send_quantum_otp(req: EmailOtpRequest):
 
 @app.post("/api/login-verify")
 def verify_login(req: VerifyOtpRequest):
-    if ACTIVE_OTPS.get(req.email) != req.otp:
+    clean_mobile = "".join(filter(str.isdigit, req.mobile))[-10:]
+    if ACTIVE_OTPS.get(clean_mobile) != req.otp:
         return {"success": False, "message": "ખોટો Quantum OTP! ફરી પ્રયાસ કરો."}
-    return {"success": True, "message": "Auto-Guard Quantum Shield Activated!"}
+    return {"success": True, "mobile": clean_mobile, "message": "Auto-Guard Quantum Shield Activated!"}
 
 @app.get("/api/chat-history")
-def get_chat_history(email: str):
+def get_chat_history(user_id: str):
     if not supabase:
         return {"chats": []}
     try:
-        res = supabase.table("quantum_chats").select("*").eq("username", email).order("id", desc=False).execute()
+        res = supabase.table("quantum_chats").select("*").eq("username", user_id).order("id", desc=False).execute()
         return {"chats": res.data}
     except Exception:
         return {"chats": []}
@@ -129,10 +140,7 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
     last_err = ""
     for m in models_to_try:
         try:
-            response = ai_client.models.generate_content(
-                model=m,
-                contents=contents_list
-            )
+            response = ai_client.models.generate_content(model=m, contents=contents_list)
             if response and response.text:
                 return response.text
         except Exception as e:
@@ -142,7 +150,7 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
 
 @app.post("/api/quantum-ai-chat")
 async def quantum_ai_chat(
-    email: str = Form(...),
+    user_id: str = Form(...),
     prompt: str = Form(""),
     tamper_packet: bool = Form(False),
     file: Optional[UploadFile] = File(None)
@@ -180,7 +188,7 @@ async def quantum_ai_chat(
     if supabase and not reply_text.startswith("હાલ AI સર્વર"):
         try:
             supabase.table("quantum_chats").insert({
-                "username": email,
+                "username": user_id,
                 "user_prompt": saved_prompt_label,
                 "encrypted_cipher": cipher_preview,
                 "ai_reply": reply_text
@@ -197,30 +205,33 @@ async def quantum_ai_chat(
         }
     }
 
-# --- નવું ફીચર: User-to-User Quantum Messenger & Video Call Invite ---
-
+# --- Mobile-to-Mobile Quantum Messenger & Video/Voice Call ---
 @app.post("/api/dm/send")
 def send_direct_message(req: DirectMessageRequest):
-    # ML-KEM-768 + AES-256 થી મેસેજ એન્ક્રિપ્ટ કરવો
+    s_mob = "".join(filter(str.isdigit, req.sender_mobile))[-10:]
+    r_mob = "".join(filter(str.isdigit, req.receiver_mobile))[-10:]
+
     shared_secret, kyber_ct = ML_KEM_768.encaps(SERVER_EK)
     aesgcm = AESGCM(shared_secret)
     nonce = os.urandom(12)
     encrypted_msg = aesgcm.encrypt(nonce, req.message_text.encode("utf-8"), None)
     cipher_preview = base64.b64encode(encrypted_msg).decode("utf-8")[:28] + "..."
 
-    # Server પર Decapsulate કરીને સુરક્ષિત ડેટાબેઝમાં સેવ કરવું
     server_secret = ML_KEM_768.decaps(SERVER_DK, kyber_ct)
     verified_text = AESGCM(server_secret).decrypt(nonce, encrypted_msg, None).decode("utf-8")
+
+    # Call Type ને room_id સાથે જોડીને મોકલવું જેથી નવું SQL કોલમ ન બનાવવું પડે
+    stored_room = f"{req.call_type}:{req.call_room_id}" if req.is_call_invite and req.call_room_id else None
 
     if supabase:
         try:
             supabase.table("direct_messages").insert({
-                "sender_email": req.sender_email.lower().strip(),
-                "receiver_email": req.receiver_email.lower().strip(),
+                "sender_email": s_mob,
+                "receiver_email": r_mob,
                 "message_text": verified_text,
                 "encrypted_cipher": cipher_preview,
                 "is_call_invite": req.is_call_invite,
-                "call_room_id": req.call_room_id
+                "call_room_id": stored_room
             }).execute()
             return {"status": "SENT", "cipher": cipher_preview}
         except Exception as e:
@@ -231,10 +242,9 @@ def send_direct_message(req: DirectMessageRequest):
 def get_direct_messages(user1: str, user2: str):
     if not supabase:
         return {"messages": []}
-    u1 = user1.lower().strip()
-    u2 = user2.lower().strip()
+    u1 = "".join(filter(str.isdigit, user1))[-10:]
+    u2 = "".join(filter(str.isdigit, user2))[-10:]
     try:
-        # બંને યુઝર્સ વચ્ચેના મેસેજ લાવવા
         res = supabase.table("direct_messages").select("*").or_(
             f"and(sender_email.eq.{u1},receiver_email.eq.{u2}),and(sender_email.eq.{u2},receiver_email.eq.{u1})"
         ).order("id", desc=False).execute()
