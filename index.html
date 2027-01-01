@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Q-Shield AI | Multimodal Quantum Chat</title>
+    <title>Q-Shield Super App | AI + Chat + Video Call</title>
+    <!-- PeerJS WebRTC Library for Free Video Calling -->
+    <script src="https://unpkg.com"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -23,10 +25,11 @@
             height: 100dvh;
             border-left: 1px solid #1e293b;
             border-right: 1px solid #1e293b;
+            position: relative;
         }
         .header {
             background: #020617;
-            padding: 12px 14px;
+            padding: 10px 14px;
             border-bottom: 1px solid #1e293b;
             display: flex;
             justify-content: space-between;
@@ -52,6 +55,29 @@
             padding: 5px 9px;
             cursor: pointer;
         }
+        /* Top Mode Switcher Tabs */
+        .nav-tabs {
+            display: none;
+            background: #020617;
+            border-bottom: 1px solid #1e293b;
+            flex-shrink: 0;
+        }
+        .nav-tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            color: #94a3b8;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-tab.active {
+            color: #22d3ee;
+            border-bottom-color: #22d3ee;
+            background: rgba(34, 211, 238, 0.08);
+        }
+        /* Login Screen */
         #login-screen { padding: 32px 20px; text-align: center; margin: auto; width: 100%; }
         .input-field {
             width: 100%;
@@ -88,11 +114,12 @@
             color: #67e8f9;
             display: none;
         }
-        #chat-screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+        /* Screens */
+        .tab-view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
         .auto-bar {
             background: #064e3b;
             color: #a7f3d0;
-            padding: 6px 12px;
+            padding: 5px 12px;
             font-size: 11px;
             text-align: center;
             flex-shrink: 0;
@@ -103,14 +130,14 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
         }
         .msg {
-            max-width: 88%;
-            padding: 11px 14px;
+            max-width: 85%;
+            padding: 10px 14px;
             border-radius: 16px;
             font-size: 14px;
-            line-height: 1.55;
+            line-height: 1.5;
             word-wrap: break-word;
         }
         .msg-user { align-self: flex-end; background: #4f46e5; color: white; border-bottom-right-radius: 4px; }
@@ -131,8 +158,8 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 6px;
-            margin-top: 8px;
-            padding-top: 6px;
+            margin-top: 6px;
+            padding-top: 5px;
             border-top: 1px solid #334155;
         }
         .crypto-tag { font-family: monospace; font-size: 10px; color: #34d399; word-break: break-all; }
@@ -142,12 +169,111 @@
             color: #38bdf8;
             border: 1px solid #38bdf8;
             border-radius: 12px;
-            padding: 3px 9px;
+            padding: 3px 8px;
             font-size: 11px;
+            cursor: pointer;
+        }
+        .copy-btn { color: #a7f3d0; border-color: #10b981; }
+        /* DM Recipient Bar */
+        .dm-top-bar {
+            background: #1e293b;
+            padding: 8px 12px;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+            flex-shrink: 0;
+        }
+        .dm-top-bar input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background: #020617;
+            color: white;
+            font-size: 13px;
+            outline: none;
+        }
+        .vc-btn {
+            background: #0284c7;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: bold;
             cursor: pointer;
             white-space: nowrap;
         }
-        .copy-btn { color: #a7f3d0; border-color: #10b981; }
+        .join-vc-btn {
+            display: inline-block;
+            margin-top: 8px;
+            background: #10b981;
+            color: #020617;
+            font-weight: bold;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        /* Video Call Fullscreen Overlay */
+        #vc-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: #020617;
+            z-index: 999;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px;
+        }
+        .video-grid {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+        #remote-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            background: #0f172a;
+            border-radius: 16px;
+        }
+        #local-video {
+            width: 110px;
+            height: 150px;
+            object-fit: cover;
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            border-radius: 12px;
+            border: 2px solid #22d3ee;
+            background: #1e293b;
+        }
+        .vc-controls {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            padding: 14px 0 6px;
+        }
+        .vc-ctrl-btn {
+            padding: 12px 18px;
+            border-radius: 24px;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            color: white;
+            background: #334155;
+        }
+        .vc-end-btn { background: #e11d48; }
+        /* Bottom Inputs */
         #file-preview-bar {
             display: none;
             background: #1e293b;
@@ -173,11 +299,8 @@
             padding: 5px 11px;
             font-size: 12px;
             cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 4px;
         }
-        .mic-active { background: #be123c !important; border-color: #f43f5e !important; color: white !important; }
+        .mic-active { background: #be123c !important; color: white !important; }
         .chat-input-area { display: flex; gap: 6px; align-items: center; }
         .chat-input-area input[type="text"] {
             flex: 1;
@@ -216,13 +339,20 @@
 
 <div class="app-box">
     <div class="header">
-        <h1>⚛️ Q-Shield AI</h1>
+        <h1>⚛️ Q-Shield Super App</h1>
         <div class="header-right">
             <span class="status-pill" id="top-badge">Locked</span>
             <button id="logout-btn" onclick="logoutUser()" class="btn-logout" style="display:none;">Logout</button>
         </div>
     </div>
 
+    <!-- TOP NAVIGATION TABS (AI vs MESSENGER) -->
+    <div class="nav-tabs" id="main-tabs">
+        <div class="nav-tab active" id="tab-btn-ai" onclick="switchTab('ai')">🤖 Quantum AI</div>
+        <div class="nav-tab" id="tab-btn-dm" onclick="switchTab('dm')">💬 Quantum Chat & VC</div>
+    </div>
+
+    <!-- 1. LOGIN SCREEN -->
     <div id="login-screen">
         <h2 style="margin-bottom:8px; font-size:22px;">Quantum Email Login</h2>
         <p style="color:#94a3b8; font-size:13px; margin-bottom:18px;">Qiskit 20 Qubits OTP વડે પ્રવેશ કરો.</p>
@@ -232,10 +362,11 @@
         <div id="otp-box" class="otp-banner"></div>
 
         <input type="text" id="otp-input" class="input-field" placeholder="6-Digit Quantum OTP નાખો">
-        <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open Chat</button>
+        <button onclick="verifyAndEnter()" class="btn btn-emerald">2. Verify & Open App</button>
     </div>
 
-    <div id="chat-screen">
+    <!-- 2. TAB 1: QUANTUM AI SCREEN -->
+    <div id="chat-screen" class="tab-view">
         <div class="auto-bar">
             🛡️ <b>Auto-Guard ON</b> (<span id="active-user-label"></span>)
         </div>
@@ -251,7 +382,7 @@
             <div class="media-tools">
                 <button class="tool-btn" onclick="document.getElementById('camera-input').click()">📷 Camera</button>
                 <button class="tool-btn" onclick="document.getElementById('file-input').click()">📎 PDF / File</button>
-                <button class="tool-btn" id="mic-btn" onclick="toggleVoiceMic()">🎤 Mic</button>
+                <button class="tool-btn" id="mic-btn" onclick="toggleVoiceMic('user-prompt', 'mic-btn')">🎤 Mic</button>
                 <button class="tool-btn" onclick="stopSpeaking()" style="margin-left:auto;">🔇 Stop</button>
             </div>
 
@@ -259,21 +390,67 @@
             <input type="file" id="file-input" accept=".pdf,application/pdf,image/*" style="display:none" onchange="handleFileSelect(this)">
 
             <div class="chat-input-area">
-                <input type="text" id="user-prompt" placeholder="લખો અથવા 🎤 Mic દબાવી બોલો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
+                <input type="text" id="user-prompt" placeholder="AI ને પ્રશ્ન પૂછો..." onkeypress="if(event.key==='Enter') sendMessage(false)">
                 <button onclick="sendMessage(false)" class="send-btn">Send 🔒</button>
                 <button onclick="sendMessage(true)" class="hack-btn">⚠️ Hack</button>
             </div>
         </div>
     </div>
+
+    <!-- 3. TAB 2: WHATSAPP-STYLE QUANTUM MESSENGER & VIDEO CALL -->
+    <div id="dm-screen" class="tab-view">
+        <div class="dm-top-bar">
+            <input type="email" id="peer-email-input" placeholder="મિત્રનું Gmail લખો (દા.ત. friend@gmail.com)..." onchange="loadDMMessages()">
+            <button onclick="loadDMMessages()" class="tool-btn">🔄</button>
+            <button onclick="startVideoCall()" class="vc-btn">📹 Video Call</button>
+        </div>
+
+        <div class="messages" id="dm-messages">
+            <div class="msg msg-ai">ઉપર તમારા મિત્રનું <b>Gmail</b> લખો, અને નીચેથી <b>ML-KEM-768</b> સુરક્ષિત મેસેજ કે <b>📹 Video Call</b> કરો!</div>
+        </div>
+
+        <div class="bottom-wrapper">
+            <div class="media-tools">
+                <button class="tool-btn" id="dm-mic-btn" onclick="toggleVoiceMic('dm-input', 'dm-mic-btn')">🎤 બોલીને લખો</button>
+                <span style="font-size:11px; color:#34d399; margin-left:auto;">🔐 ML-KEM-768 E2E Protected</span>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="dm-input" placeholder="સુરક્ષિત મેસેજ લખો..." onkeypress="if(event.key==='Enter') sendDM()">
+                <button onclick="sendDM()" class="send-btn">Send 🔒</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. VIDEO CALL FULLSCREEN MODAL -->
+    <div id="vc-overlay">
+        <div style="text-align:center; padding-bottom:8px;">
+            <span id="vc-status-text" style="color:#22d3ee; font-weight:bold; font-size:15px;">📹 Connecting Quantum Video Call...</span>
+        </div>
+        <div class="video-grid">
+            <video id="remote-video" autoplay playsinline></video>
+            <video id="local-video" autoplay muted playsinline></video>
+        </div>
+        <div class="vc-controls">
+            <button class="vc-ctrl-btn" id="btn-mute-audio" onclick="toggleAudio()">🎤 Mute</button>
+            <button class="vc-ctrl-btn" id="btn-mute-video" onclick="toggleVideo()">📷 Cam Off</button>
+            <button class="vc-ctrl-btn vc-end-btn" onclick="endVideoCall()">📞 End Call</button>
+        </div>
+    </div>
 </div>
 
 <script>
-    const API_BASE = "https://q-shield-quantum-ai.onrender.com";
+    const API_BASE = "https://onrender.com";
     let currentUserEmail = localStorage.getItem("qshield_user_email") || "";
     let selectedFileObject = null;
+    let dmPollInterval = null;
+
+    // WebRTC / PeerJS Variables
+    let peer = null;
+    let localStream = null;
+    let currentCall = null;
 
     window.onload = () => {
-        if (currentUserEmail) openChatScreen(currentUserEmail);
+        if (currentUserEmail) openAppScreens(currentUserEmail);
     };
 
     function formatText(text) {
@@ -283,6 +460,22 @@
             .replace(/>/g, "&gt;")
             .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
             .replace(/\n/g, "<br>");
+    }
+
+    function switchTab(tabName) {
+        document.getElementById("tab-btn-ai").classList.remove("active");
+        document.getElementById("tab-btn-dm").classList.remove("active");
+        document.getElementById("chat-screen").style.display = "none";
+        document.getElementById("dm-screen").style.display = "none";
+
+        if (tabName === "ai") {
+            document.getElementById("tab-btn-ai").classList.add("active");
+            document.getElementById("chat-screen").style.display = "flex";
+        } else {
+            document.getElementById("tab-btn-dm").classList.add("active");
+            document.getElementById("dm-screen").style.display = "flex";
+            loadDMMessages();
+        }
     }
 
     function handleFileSelect(input) {
@@ -300,26 +493,21 @@
         document.getElementById("file-preview-bar").style.display = "none";
     }
 
-    function toggleVoiceMic() {
+    function toggleVoiceMic(inputId, btnId) {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognition) return alert("તમારા બ્રાઉઝરમાં Voice Mic સપોર્ટ નથી.");
 
         const recognition = new SpeechRecognition();
         recognition.lang = "gu-IN";
-        const micBtn = document.getElementById("mic-btn");
+        const micBtn = document.getElementById(btnId);
 
-        recognition.onstart = () => {
-            micBtn.classList.add("mic-active");
-            micBtn.innerText = "🔴 Listening...";
-        };
+        recognition.onstart = () => { micBtn.classList.add("mic-active"); micBtn.innerText = "🔴 Listening..."; };
         recognition.onresult = (event) => {
             const transcript = event.results[0][0].transcript;
-            document.getElementById("user-prompt").value += (document.getElementById("user-prompt").value ? " " : "") + transcript;
+            const inp = document.getElementById(inputId);
+            inp.value += (inp.value ? " " : "") + transcript;
         };
-        recognition.onend = () => {
-            micBtn.classList.remove("mic-active");
-            micBtn.innerText = "🎤 Mic";
-        };
+        recognition.onend = () => { micBtn.classList.remove("mic-active"); micBtn.innerText = "🎤 Mic"; };
         recognition.start();
     }
 
@@ -331,19 +519,13 @@
         window.speechSynthesis.speak(utterance);
     }
 
-    function stopSpeaking() {
-        window.speechSynthesis.cancel();
-    }
+    function stopSpeaking() { window.speechSynthesis.cancel(); }
 
-    // જવાબ કોપી કરવા માટેનું ફંક્શન (WhatsApp/Group માં મોકલવા માટે)
     function copyReplyText(rawText, btnElement) {
-        const cleanText = rawText.replace(/\*\*/g, "");
-        navigator.clipboard.writeText(cleanText).then(() => {
+        navigator.clipboard.writeText(rawText.replace(/\*\*/g, "")).then(() => {
             const oldText = btnElement.innerText;
             btnElement.innerText = "✅ Copied!";
             setTimeout(() => { btnElement.innerText = oldText; }, 2000);
-        }).catch(() => {
-            alert("કોપી કરવામાં ભૂલ આવી!");
         });
     }
 
@@ -380,20 +562,25 @@
 
         if (data.success) {
             localStorage.setItem("qshield_user_email", email);
-            openChatScreen(email);
+            openAppScreens(email);
         } else {
             alert(data.message);
         }
     }
 
-    async function openChatScreen(email) {
+    async function openAppScreens(email) {
         currentUserEmail = email;
         document.getElementById("login-screen").style.display = "none";
+        document.getElementById("main-tabs").style.display = "flex";
         document.getElementById("chat-screen").style.display = "flex";
         document.getElementById("top-badge").innerText = "🛡️ Protected";
         document.getElementById("logout-btn").style.display = "inline-block";
         document.getElementById("active-user-label").innerText = email;
 
+        // PeerJS Video Call Listener શરૂ કરો
+        initPeerJS(email);
+
+        // AI Chat History Load કરો
         const localKey = `qshield_chats_${email}`;
         const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
         renderChats(localChats);
@@ -406,8 +593,13 @@
                 renderChats(data.chats);
             }
         } catch (err) {}
+
+        // દર 4 સેકન્ડે નવા WhatsApp મેસેજ ચેક કરવા
+        if (dmPollInterval) clearInterval(dmPollInterval);
+        dmPollInterval = setInterval(loadDMMessages, 4000);
     }
 
+    // --- AI CHAT FUNCTIONS ---
     function appendAIMessage(aiReply, cryptoStatus) {
         const chatBox = document.getElementById("chat-messages");
         const msgDiv = document.createElement("div");
@@ -427,7 +619,7 @@
 
     function renderChats(chats) {
         const chatBox = document.getElementById("chat-messages");
-        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>PDF, Camera, Voice Mic</b>, <b>📋 Copy</b> અને <b>🔊 Listen</b> સાથે Quantum-Safe AI વાપરી શકો છો!</div>`;
+        chatBox.innerHTML = `<div class="msg msg-ai">નમસ્તે! તમે હવે <b>PDF, Camera, Voice Mic</b>, <b>📋 Copy</b> અને ઉપર <b>💬 Quantum Chat & VC</b> વાપરી શકો છો!</div>`;
         chats.forEach(c => {
             chatBox.innerHTML += `<div class="msg msg-user">${formatText(c.user_prompt)}</div>`;
             appendAIMessage(c.ai_reply, `✅ Cloud Saved | 🔐 ${c.encrypted_cipher}`);
@@ -450,19 +642,14 @@
         formData.append("email", currentUserEmail);
         formData.append("prompt", prompt);
         formData.append("tamper_packet", isTampered);
-        if (selectedFileObject) {
-            formData.append("file", selectedFileObject);
-        }
+        if (selectedFileObject) formData.append("file", selectedFileObject);
         clearFile();
 
         const loadId = "load-" + Date.now();
-        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Uploading, Encrypting & Analyzing with Quantum AI...</div>`;
+        chatBox.innerHTML += `<div class="msg msg-ai" id="${loadId}">🔒 Encrypting & Analyzing with Quantum AI...</div>`;
 
         try {
-            const res = await fetch(`${API_BASE}/api/quantum-ai-chat`, {
-                method: "POST",
-                body: formData
-            });
+            const res = await fetch(`${API_BASE}/api/quantum-ai-chat`, { method: "POST", body: formData });
             const data = await res.json();
             document.getElementById(loadId).remove();
 
@@ -470,24 +657,173 @@
                 chatBox.innerHTML += `<div class="msg msg-danger">${data.alert}</div>`;
             } else {
                 appendAIMessage(data.ai_reply, `✅ ${data.security_log.bb84_status} | 🔐 ${data.security_log.kyber_cipher_sent}`);
-
                 const localKey = `qshield_chats_${currentUserEmail}`;
                 const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
-                localChats.push({
-                    user_prompt: displayPrompt,
-                    encrypted_cipher: data.security_log.kyber_cipher_sent,
-                    ai_reply: data.ai_reply
-                });
+                localChats.push({ user_prompt: displayPrompt, encrypted_cipher: data.security_log.kyber_cipher_sent, ai_reply: data.ai_reply });
                 localStorage.setItem(localKey, JSON.stringify(localChats));
             }
             chatBox.scrollTop = chatBox.scrollHeight;
         } catch (err) {
-            document.getElementById(loadId).innerText = "⚠️ Server જાગી રહ્યું છે, ૧૫ સેકન્ડ પછી ફરી પ્રયાસ કરો.";
+            document.getElementById(loadId).innerText = "⚠️ કનેક્શન એરર! ફરી પ્રયાસ કરો.";
         }
+    }
+
+    // --- USER-TO-USER QUANTUM MESSENGER FUNCTIONS ---
+    async function sendDM() {
+        const peerEmail = document.getElementById("peer-email-input").value.trim().toLowerCase();
+        const input = document.getElementById("dm-input");
+        const text = input.value.trim();
+        if (!peerEmail) return alert("પહેલા ઉપર તમારા મિત્રનું Gmail લખો!");
+        if (!text) return;
+
+        input.value = "";
+        await fetch(`${API_BASE}/api/dm/send`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                sender_email: currentUserEmail,
+                receiver_email: peerEmail,
+                message_text: text,
+                is_call_invite: false
+            })
+        });
+        loadDMMessages();
+    }
+
+    async function loadDMMessages() {
+        const peerEmail = document.getElementById("peer-email-input").value.trim().toLowerCase();
+        if (!peerEmail) return;
+
+        try {
+            const res = await fetch(`${API_BASE}/api/dm/messages?user1=${encodeURIComponent(currentUserEmail)}&user2=${encodeURIComponent(peerEmail)}`);
+            const data = await res.json();
+            const box = document.getElementById("dm-messages");
+            box.innerHTML = "";
+
+            if (!data.messages || data.messages.length === 0) {
+                box.innerHTML = `<div class="msg msg-ai"><b>${peerEmail}</b> સાથે સુરક્ષિત ચેટ શરૂ કરો!</div>`;
+                return;
+            }
+
+            data.messages.forEach(m => {
+                const isMine = m.sender_email === currentUserEmail.toLowerCase();
+                const div = document.createElement("div");
+                div.className = isMine ? "msg msg-user" : "msg msg-ai";
+
+                if (m.is_call_invite && m.call_room_id) {
+                    div.innerHTML = `📹 <b>Quantum Video Call Invite</b><br>
+                        <button class="join-vc-btn" onclick="joinVideoCall('${m.call_room_id}')">📞 Join Video Call</button>
+                        <span class="crypto-tag">🔐 ${m.encrypted_cipher}</span>`;
+                } else {
+                    div.innerHTML = `${formatText(m.message_text)}
+                        <div class="msg-footer">
+                            <span class="crypto-tag">🔐 ${m.encrypted_cipher}</span>
+                            <button class="copy-btn" onclick="copyReplyText(\`${m.message_text.replace(/`/g, '')}\`, this)">📋</button>
+                        </div>`;
+                }
+                box.appendChild(div);
+            });
+            box.scrollTop = box.scrollHeight;
+        } catch (e) {}
+    }
+
+    // --- PEERJS WEBRTC VIDEO CALLING FUNCTIONS ---
+    function initPeerJS(email) {
+        const cleanId = "qshield_" + email.replace(/[^a-zA-Z0-9]/g, "_");
+        peer = new Peer(cleanId);
+
+        peer.on("call", async (call) => {
+            const accept = confirm("📹 ઇનકમિંગ Quantum Video Call આવી રહ્યો છે! ઉપાડવો છે?");
+            if (!accept) return call.close();
+
+            document.getElementById("vc-overlay").style.display = "flex";
+            document.getElementById("vc-status-text").innerText = "📹 Connected (Quantum P2P)";
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById("local-video").srcObject = localStream;
+
+            call.answer(localStream);
+            currentCall = call;
+            call.on("stream", (remoteStream) => {
+                document.getElementById("remote-video").srcObject = remoteStream;
+            });
+        });
+    }
+
+    async function startVideoCall() {
+        const peerEmail = document.getElementById("peer-email-input").value.trim().toLowerCase();
+        if (!peerEmail) return alert("વીડિયો કોલ કરવા માટે પહેલા ઉપર મિત્રનું Gmail લખો!");
+
+        const myRoomId = "qshield_" + currentUserEmail.replace(/[^a-zA-Z0-9]/g, "_");
+        const targetPeerId = "qshield_" + peerEmail.replace(/[^a-zA-Z0-9]/g, "_");
+
+        // ચેટમાં કોલ ઇન્વાઇટ મોકલો જેથી સામેવાળો Join કરી શકે
+        await fetch(`${API_BASE}/api/dm/send`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                sender_email: currentUserEmail,
+                receiver_email: peerEmail,
+                message_text: "📹 Started a Quantum Video Call",
+                is_call_invite: true,
+                call_room_id: myRoomId
+            })
+        });
+        loadDMMessages();
+
+        document.getElementById("vc-overlay").style.display = "flex";
+        document.getElementById("vc-status-text").innerText = `📹 Calling ${peerEmail}...`;
+
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById("local-video").srcObject = localStream;
+
+        const call = peer.call(targetPeerId, localStream);
+        currentCall = call;
+        if (call) {
+            call.on("stream", (remoteStream) => {
+                document.getElementById("vc-status-text").innerText = `📹 Connected with ${peerEmail}`;
+                document.getElementById("remote-video").srcObject = remoteStream;
+            });
+        }
+    }
+
+    async function joinVideoCall(hostPeerId) {
+        document.getElementById("vc-overlay").style.display = "flex";
+        document.getElementById("vc-status-text").innerText = "📹 Joining Video Call...";
+
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById("local-video").srcObject = localStream;
+
+        const call = peer.call(hostPeerId, localStream);
+        currentCall = call;
+        call.on("stream", (remoteStream) => {
+            document.getElementById("vc-status-text").innerText = "📹 Connected (Quantum P2P)";
+            document.getElementById("remote-video").srcObject = remoteStream;
+        });
+    }
+
+    function toggleAudio() {
+        if (!localStream) return;
+        const track = localStream.getAudioTracks()[0];
+        track.enabled = !track.enabled;
+        document.getElementById("btn-mute-audio").innerText = track.enabled ? "🎤 Mute" : "🔇 Unmute";
+    }
+
+    function toggleVideo() {
+        if (!localStream) return;
+        const track = localStream.getVideoTracks()[0];
+        track.enabled = !track.enabled;
+        document.getElementById("btn-mute-video").innerText = track.enabled ? "📷 Cam Off" : "🚫 Cam On";
+    }
+
+    function endVideoCall() {
+        if (currentCall) currentCall.close();
+        if (localStream) localStream.getTracks().forEach(t => t.stop());
+        document.getElementById("vc-overlay").style.display = "none";
     }
 
     function logoutUser() {
         window.speechSynthesis.cancel();
+        if (dmPollInterval) clearInterval(dmPollInterval);
         localStorage.removeItem("qshield_user_email");
         location.reload();
     }

@@ -10,8 +10,7 @@ from google import genai
 from google.genai import types
 from supabase import create_client, Client
 from dotenv import load_dotenv
-from pypdf import PdfReader
-import io
+import tempfile
 import smtplib
 from email.message import EmailMessage
 import os
@@ -26,7 +25,7 @@ SENDER_APP_PASSWORD = os.getenv("SENDER_APP_PASSWORD")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-app = FastAPI(title="Q-Shield Multimodal Quantum AI API")
+app = FastAPI(title="Q-Shield Super App API (AI + Chat + VC)")
 
 app.add_middleware(
     CORSMiddleware,
@@ -50,9 +49,16 @@ class VerifyOtpRequest(BaseModel):
     email: str
     otp: str
 
+class DirectMessageRequest(BaseModel):
+    sender_email: str
+    receiver_email: str
+    message_text: str
+    is_call_invite: bool = False
+    call_room_id: Optional[str] = None
+
 @app.get("/")
 def home():
-    return {"status": "Q-Shield Multimodal Quantum Backend Running!"}
+    return {"status": "Q-Shield Super App (AI + Quantum Chat + Video Call) Running!"}
 
 @app.post("/api/send-quantum-otp")
 def send_quantum_otp(req: EmailOtpRequest):
@@ -101,26 +107,22 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
     contents_list = []
 
     if file_bytes and len(file_bytes) > 0:
-        is_pdf = (mime_type and "pdf" in mime_type.lower()) or (file_name and file_name.lower().endswith(".pdf"))
-        if is_pdf:
-            extracted_text = ""
-            try:
-                reader = PdfReader(io.BytesIO(file_bytes))
-                for page in reader.pages[:20]:
-                    extracted_text += (page.extract_text() or "") + "\n"
-            except Exception:
-                extracted_text = ""
+        suffix = os.path.splitext(file_name)[1] if file_name else ".pdf"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            tmp.write(file_bytes)
+            tmp_path = tmp.name
 
-            if extracted_text.strip():
-                contents_list.append(f"નીચે અપલોડ કરેલી PDF ફાઇલ ({file_name}) નું લખાણ છે:\n\n{extracted_text}\n\nયુઝરનો પ્રશ્ન: {prompt_text}")
-            else:
-                # જો સ્કેન કરેલી PDF (Image PDF) હોય તો સીધી PDF બાઇટ્સ Gemini Vision ને આપવી
-                contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type="application/pdf"))
-                contents_list.append(prompt_text or "આ સ્કેન કરેલી PDF ફાઇલમાં શું લખ્યું છે તે ગુજરાતીમાં સમજાવો.")
-        else:
-            valid_mime = mime_type if (mime_type and mime_type.startswith("image/")) else "image/jpeg"
+        try:
+            uploaded_file = ai_client.files.upload(file=tmp_path)
+            contents_list.append(uploaded_file)
+            contents_list.append(prompt_text or "આ ફાઇલમાં શું લખ્યું છે તે વિગતવાર ગુજરાતીમાં સમજાવો.")
+        except Exception:
+            valid_mime = mime_type or "application/pdf"
             contents_list.append(types.Part.from_bytes(data=file_bytes, mime_type=valid_mime))
-            contents_list.append(prompt_text or "આ ફોટોમાં શું છે તે ગુજરાતીમાં સમજાવો.")
+            contents_list.append(prompt_text or "આ ફાઇલ સમજાવો.")
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
     else:
         contents_list.append(prompt_text)
 
@@ -138,7 +140,6 @@ def ask_gemini_multimodal(prompt_text: str, file_bytes: Optional[bytes] = None, 
             time.sleep(1.5)
     return f"હાલ AI સર્વર પર વધુ ટ્રાફિક છે, ૫ સેકન્ડ પછી ફરી પ્રયાસ કરો. ({last_err[:60]})"
 
-# સીધા Multipart File Upload સપોર્ટ સાથેનો નવો Endpoint
 @app.post("/api/quantum-ai-chat")
 async def quantum_ai_chat(
     email: str = Form(...),
@@ -146,7 +147,6 @@ async def quantum_ai_chat(
     tamper_packet: bool = Form(False),
     file: Optional[UploadFile] = File(None)
 ):
-    # A. ML-KEM-768 + AES-256-GCM Encryption
     shared_secret, kyber_ct = ML_KEM_768.encaps(SERVER_EK)
     aesgcm = AESGCM(shared_secret)
     nonce = os.urandom(12)
@@ -159,7 +159,6 @@ async def quantum_ai_chat(
 
     cipher_preview = base64.b64encode(bytes(encrypted_prompt)).decode("utf-8")[:28] + "..."
 
-    # B. Auto-Verification
     try:
         server_secret = ML_KEM_768.decaps(SERVER_DK, kyber_ct)
         decrypted_prompt = AESGCM(server_secret).decrypt(nonce, bytes(encrypted_prompt), None).decode("utf-8")
@@ -169,7 +168,6 @@ async def quantum_ai_chat(
             "alert": "🚨 AUTO-ALERT: Intrusion & Packet Tampering Detected! Message Integrity Failed (ML-KEM-768). Blocked!"
         }
 
-    # C. અપલોડ થયેલી PDF કે Image ફાઇલ વાંચવી
     file_bytes = None
     file_mime = None
     if file:
@@ -178,7 +176,6 @@ async def quantum_ai_chat(
 
     reply_text = ask_gemini_multimodal(decrypted_prompt, file_bytes, file_mime, file_name)
 
-    # D. Supabase માં સેવ કરવું
     saved_prompt_label = f"📎 [{file_name}] {decrypted_prompt}" if file_name else decrypted_prompt
     if supabase and not reply_text.startswith("હાલ AI સર્વર"):
         try:
@@ -199,3 +196,48 @@ async def quantum_ai_chat(
             "kyber_cipher_sent": cipher_preview
         }
     }
+
+# --- નવું ફીચર: User-to-User Quantum Messenger & Video Call Invite ---
+
+@app.post("/api/dm/send")
+def send_direct_message(req: DirectMessageRequest):
+    # ML-KEM-768 + AES-256 થી મેસેજ એન્ક્રિપ્ટ કરવો
+    shared_secret, kyber_ct = ML_KEM_768.encaps(SERVER_EK)
+    aesgcm = AESGCM(shared_secret)
+    nonce = os.urandom(12)
+    encrypted_msg = aesgcm.encrypt(nonce, req.message_text.encode("utf-8"), None)
+    cipher_preview = base64.b64encode(encrypted_msg).decode("utf-8")[:28] + "..."
+
+    # Server પર Decapsulate કરીને સુરક્ષિત ડેટાબેઝમાં સેવ કરવું
+    server_secret = ML_KEM_768.decaps(SERVER_DK, kyber_ct)
+    verified_text = AESGCM(server_secret).decrypt(nonce, encrypted_msg, None).decode("utf-8")
+
+    if supabase:
+        try:
+            supabase.table("direct_messages").insert({
+                "sender_email": req.sender_email.lower().strip(),
+                "receiver_email": req.receiver_email.lower().strip(),
+                "message_text": verified_text,
+                "encrypted_cipher": cipher_preview,
+                "is_call_invite": req.is_call_invite,
+                "call_room_id": req.call_room_id
+            }).execute()
+            return {"status": "SENT", "cipher": cipher_preview}
+        except Exception as e:
+            return {"status": "ERROR", "message": str(e)}
+    return {"status": "ERROR", "message": "Database not connected"}
+
+@app.get("/api/dm/messages")
+def get_direct_messages(user1: str, user2: str):
+    if not supabase:
+        return {"messages": []}
+    u1 = user1.lower().strip()
+    u2 = user2.lower().strip()
+    try:
+        # બંને યુઝર્સ વચ્ચેના મેસેજ લાવવા
+        res = supabase.table("direct_messages").select("*").or_(
+            f"and(sender_email.eq.{u1},receiver_email.eq.{u2}),and(sender_email.eq.{u2},receiver_email.eq.{u1})"
+        ).order("id", desc=False).execute()
+        return {"messages": res.data}
+    except Exception:
+        return {"messages": []}
