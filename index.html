@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Q-Shield Super App | AI + Chat + Video Call</title>
     <!-- PeerJS WebRTC Library for Free Video Calling -->
-    <script src="https://unpkg.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -439,7 +439,7 @@
 </div>
 
 <script>
-    const API_BASE = "https://onrender.com";
+    const API_BASE = "https://q-shield-quantum-ai.onrender.com";
     let currentUserEmail = localStorage.getItem("qshield_user_email") || "";
     let selectedFileObject = null;
     let dmPollInterval = null;
