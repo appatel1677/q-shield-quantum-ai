@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Q-Shield Messenger | Mobile Chat, Video & Voice Call</title>
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -54,6 +53,7 @@
             padding: 5px 9px;
             cursor: pointer;
         }
+        /* Top Navigation Tabs - Chat is Big & Main */
         .nav-tabs {
             display: none;
             background: #020617;
@@ -62,7 +62,7 @@
             align-items: stretch;
         }
         .nav-tab-main {
-            flex: 1.6;
+            flex: 1.7;
             padding: 13px 10px;
             text-align: center;
             font-size: 16px;
@@ -168,8 +168,8 @@
             color: white;
             border: none;
             border-radius: 10px;
-            padding: 9px 10px;
-            font-size: 13px;
+            padding: 10px;
+            font-size: 14px;
             font-weight: bold;
             cursor: pointer;
             display: flex;
@@ -183,8 +183,8 @@
             color: white;
             border: none;
             border-radius: 10px;
-            padding: 9px 10px;
-            font-size: 13px;
+            padding: 10px;
+            font-size: 14px;
             font-weight: bold;
             cursor: pointer;
             display: flex;
@@ -248,13 +248,30 @@
             background: #10b981;
             color: #020617;
             font-weight: bold;
-            padding: 9px 16px;
+            padding: 10px 18px;
             border-radius: 10px;
             border: none;
             cursor: pointer;
             font-size: 14px;
         }
-        /* Video & Voice Call Fullscreen Overlay */
+        /* Incoming Call Ringing Banner */
+        #incoming-ring-banner {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 420px;
+            background: #065f46;
+            border: 2px solid #34d399;
+            border-radius: 16px;
+            padding: 14px;
+            z-index: 10000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+        /* Fullscreen HD Video & Voice Call Frame */
         #vc-overlay {
             display: none;
             position: fixed;
@@ -262,76 +279,30 @@
             background: #020617;
             z-index: 9999;
             flex-direction: column;
+        }
+        .vc-top-bar {
+            background: #020617;
+            padding: 10px 14px;
+            display: flex;
             justify-content: space-between;
-            padding: 14px;
+            align-items: center;
+            border-bottom: 1px solid #1e293b;
         }
-        .video-grid {
+        #jitsi-frame {
             flex: 1;
-            position: relative;
-            overflow: hidden;
-            border-radius: 16px;
-            background: #0f172a;
-            border: 1px solid #334155;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        #remote-video {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
-            background: #0f172a;
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-        }
-        #voice-avatar-box {
-            display: none;
-            z-index: 10;
-            text-align: center;
-        }
-        .avatar-circle {
-            width: 110px;
-            height: 110px;
-            border-radius: 50%;
-            background: #0891b2;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 46px;
-            margin: 0 auto 12px;
-            box-shadow: 0 0 30px rgba(34, 211, 238, 0.5);
-        }
-        #local-video {
-            width: 110px;
-            height: 155px;
-            object-fit: cover;
-            position: absolute;
-            bottom: 14px;
-            right: 14px;
-            border-radius: 14px;
-            border: 2px solid #22d3ee;
-            background: #1e293b;
-            z-index: 50;
-            transform: scaleX(-1);
-        }
-        .vc-controls {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            padding: 14px 0 6px;
-        }
-        .vc-ctrl-btn {
-            padding: 12px 16px;
-            border-radius: 24px;
             border: none;
+        }
+        .vc-end-btn {
+            background: #e11d48;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
             font-weight: bold;
             font-size: 13px;
             cursor: pointer;
-            color: white;
-            background: #334155;
         }
-        .vc-end-btn { background: #e11d48; }
         #file-preview-bar {
             display: none;
             background: #1e293b;
@@ -431,7 +402,6 @@
                 <input type="tel" id="peer-mobile-input" maxlength="10" placeholder="મિત્રનો 10-Digit મોબાઈલ નંબર લખો..." oninput="loadDMMessages()">
                 <button onclick="loadDMMessages()" class="tool-btn">🔄</button>
             </div>
-            <!-- Both Video Call & Voice Call Buttons -->
             <div class="call-btns-row">
                 <button onclick="startCall('video')" class="vc-banner-btn">📹 Video Call</button>
                 <button onclick="startCall('audio')" class="voice-banner-btn">📞 Voice Call</button>
@@ -486,37 +456,34 @@
         </div>
     </div>
 
-    <!-- 4. VIDEO & VOICE CALL FULLSCREEN OVERLAY -->
+    <!-- INCOMING CALL RINGING NOTIFICATION -->
+    <div id="incoming-ring-banner">
+        <div id="ring-title" style="font-weight:bold; font-size:16px; margin-bottom:10px;">📞 Incoming Call...</div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+            <button id="accept-ring-btn" style="background:#10b981; color:#020617; border:none; padding:10px 20px; border-radius:12px; font-weight:bold; cursor:pointer;">✅ ઉપાડો (Answer)</button>
+            <button onclick="dismissRing()" style="background:#e11d48; color:white; border:none; padding:10px 18px; border-radius:12px; font-weight:bold; cursor:pointer;">✖ કાપો</button>
+        </div>
+    </div>
+
+    <!-- FULLSCREEN HD VIDEO & VOICE CALL OVERLAY -->
     <div id="vc-overlay">
-        <div style="text-align:center; padding-bottom:8px;">
-            <span id="vc-status-text" style="color:#22d3ee; font-weight:bold; font-size:15px;">📞 Connecting Quantum Call...</span>
+        <div class="vc-top-bar">
+            <span id="vc-status-text" style="color:#22d3ee; font-weight:bold; font-size:14px;">📹 Quantum Encrypted Call</span>
+            <button class="vc-end-btn" onclick="endCall()">📞 End Call</button>
         </div>
-        <div class="video-grid">
-            <video id="remote-video" autoplay playsinline></video>
-            <div id="voice-avatar-box">
-                <div class="avatar-circle">📞</div>
-                <h3 id="voice-peer-label" style="color:white;">Quantum Voice Call</h3>
-                <p style="color:#34d399; font-size:13px; margin-top:4px;">🔒 End-to-End Encrypted Audio</p>
-            </div>
-            <video id="local-video" autoplay muted playsinline></video>
-        </div>
-        <div class="vc-controls">
-            <button class="vc-ctrl-btn" id="btn-mute-audio" onclick="toggleAudio()">🎤 Mute</button>
-            <button class="vc-ctrl-btn" id="btn-mute-video" onclick="toggleVideo()">📷 Cam Off</button>
-            <button class="vc-ctrl-btn vc-end-btn" onclick="endVideoCall()">📞 End Call</button>
-        </div>
+        <iframe id="jitsi-frame" allow="camera; microphone; fullscreen; display-capture; autoplay"></iframe>
     </div>
 </div>
 
 <script>
-    const API_BASE = "https://q-shield-quantum-ai.onrender.com";
+    // Safe URL Builder (ક્યારેય કપાશે નહીં)
+    const API_BASE = "https://" + "q-shield-quantum-ai" + ".onrender.com";
     let currentUserMobile = localStorage.getItem("qshield_user_mobile") || "";
     let selectedFileObject = null;
     let dmPollInterval = null;
-
-    let peer = null;
-    let localStream = null;
-    let currentCall = null;
+    let lastNotifiedCallId = localStorage.getItem("qshield_last_call_id") || "0";
+    let ringAudioCtx = null;
+    let ringInterval = null;
 
     window.onload = () => {
         if (currentUserMobile) openAppScreens(currentUserMobile);
@@ -529,6 +496,36 @@
             .replace(/>/g, "&gt;")
             .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
             .replace(/\n/g, "<br>");
+    }
+
+    // Ringtone Generator (કોલ આવે ત્યારે અસલી રિંગ વાગશે)
+    function playRingtone() {
+        stopRingtone();
+        try {
+            ringAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            ringInterval = setInterval(() => {
+                const osc = ringAudioCtx.createOscillator();
+                const gain = ringAudioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(520, ringAudioCtx.currentTime);
+                osc.frequency.setValueAtTime(660, ringAudioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.2, ringAudioCtx.currentTime);
+                osc.connect(gain);
+                gain.connect(ringAudioCtx.destination);
+                osc.start();
+                osc.stop(ringAudioCtx.currentTime + 0.45);
+            }, 1200);
+        } catch (e) {}
+    }
+
+    function stopRingtone() {
+        if (ringInterval) clearInterval(ringInterval);
+        if (ringAudioCtx) { try { ringAudioCtx.close(); } catch(e) {} ringAudioCtx = null; }
+    }
+
+    function dismissRing() {
+        stopRingtone();
+        document.getElementById("incoming-ring-banner").style.display = "none";
     }
 
     function switchTab(tabName) {
@@ -650,8 +647,6 @@
         document.getElementById("my-mobile-tag").innerText = mobile;
         document.getElementById("active-user-label").innerText = mobile;
 
-        initPeerJS(mobile);
-
         const localKey = `qshield_chats_${mobile}`;
         const localChats = JSON.parse(localStorage.getItem(localKey) || "[]");
         renderChats(localChats);
@@ -698,7 +693,7 @@
             });
             const data = await res.json();
             if (data.status === "SENT") loadDMMessages();
-            else alert("Send Error: " + (data.message || "Render Server હજુ અપડેટ થયું નથી."));
+            else alert("Send Error: " + (data.message || "Error"));
         } catch (err) {
             alert("Network Error: " + err.message);
         }
@@ -729,8 +724,22 @@
                     const cType = parts.length > 1 ? parts[0] : "video";
                     const roomId = parts.length > 1 ? parts[1] : parts[0];
                     const label = cType === "audio" ? "📞 Quantum Voice Call" : "📹 Quantum Video Call";
+
+                    // જો સામેવાળા તરફથી નવો કોલ આવ્યો હોય તો રિંગ વગાડો
+                    if (!isMine && String(m.id) > String(lastNotifiedCallId)) {
+                        lastNotifiedCallId = String(m.id);
+                        localStorage.setItem("qshield_last_call_id", lastNotifiedCallId);
+                        playRingtone();
+                        document.getElementById("ring-title").innerText = `${label} from ${m.sender_email}`;
+                        document.getElementById("incoming-ring-banner").style.display = "block";
+                        document.getElementById("accept-ring-btn").onclick = () => {
+                            dismissRing();
+                            openJitsiCall(roomId, cType);
+                        };
+                    }
+
                     div.innerHTML = `<b>${label}</b><br>
-                        <button class="join-vc-btn" onclick="joinCall('${roomId}', '${cType}')">📞 Join Call</button>
+                        <button class="join-vc-btn" onclick="openJitsiCall('${roomId}', '${cType}')">📞 Join Call</button>
                         <span class="crypto-tag">🔐 ${m.encrypted_cipher}</span>`;
                 } else {
                     div.innerHTML = `${formatText(m.message_text)}
@@ -746,84 +755,14 @@
         } catch (e) {}
     }
 
-    // --- PEERJS WEBRTC VIDEO & VOICE CALLING (WITH TURN SERVERS FOR MOBILE NETWORKS) ---
-    function initPeerJS(mobile) {
-        const cleanId = "qshield_mob_" + mobile;
-        peer = new Peer(cleanId, {
-            config: {
-                iceServers: [
-                    { urls: "stun:google.com" },
-                    { urls: "stun:google.com" },
-                    {
-                        urls: "turn:openrelay.metered.ca:80",
-                        username: "openrelayproject",
-                        credential: "openrelayproject"
-                    },
-                    {
-                        urls: "turn:openrelay.metered.ca:443",
-                        username: "openrelayproject",
-                        credential: "openrelayproject"
-                    }
-                ]
-            }
-        });
-
-        peer.on("call", async (call) => {
-            const isAudioOnly = call.metadata && call.metadata.type === "audio";
-            const accept = confirm(isAudioOnly ? "📞 ઇનકમિંગ Quantum Voice Call! ઉપાડવો છે?" : "📹 ઇનકમિંગ Quantum Video Call! ઉપાડવો છે?");
-            if (!accept) return call.close();
-
-            try {
-                setupCallOverlay(isAudioOnly, "Connected (Quantum P2P)");
-                localStream = await navigator.mediaDevices.getUserMedia({
-                    video: isAudioOnly ? false : { facingMode: "user" },
-                    audio: { echoCancellation: true, noiseSuppression: true }
-                });
-
-                if (!isAudioOnly) {
-                    const localVid = document.getElementById("local-video");
-                    localVid.srcObject = localStream;
-                    localVid.play().catch(() => {});
-                }
-
-                call.answer(localStream);
-                currentCall = call;
-
-                call.on("stream", (remoteStream) => {
-                    attachRemoteStream(remoteStream, isAudioOnly);
-                });
-            } catch (err) {
-                alert("Mic/Camera Permission આપો: " + err.message);
-                endVideoCall();
-            }
-        });
-    }
-
-    function setupCallOverlay(isAudioOnly, statusMsg) {
-        document.getElementById("vc-overlay").style.display = "flex";
-        document.getElementById("vc-status-text").innerText = (isAudioOnly ? "📞 " : "📹 ") + statusMsg;
-        document.getElementById("local-video").style.display = isAudioOnly ? "none" : "block";
-        document.getElementById("btn-mute-video").style.display = isAudioOnly ? "none" : "inline-block";
-        document.getElementById("voice-avatar-box").style.display = isAudioOnly ? "block" : "none";
-    }
-
-    function attachRemoteStream(remoteStream, isAudioOnly) {
-        const remoteVid = document.getElementById("remote-video");
-        remoteVid.srcObject = remoteStream;
-        remoteVid.muted = false;
-        remoteVid.volume = 1.0;
-        remoteVid.play().catch(e => console.log("Audio play:", e));
-        if (isAudioOnly) {
-            document.getElementById("voice-peer-label").innerText = "Connected Voice Call";
-        }
-    }
-
+    // --- HD VIDEO & VOICE CALL ENGINE (BOTH CAMERAS + CLEAR AUDIO + RINGTONE) ---
     async function startCall(callType) {
         const peerMobile = document.getElementById("peer-mobile-input").value.trim();
         if (peerMobile.length < 10) return alert("કોલ કરવા માટે પહેલા ઉપર મિત્રનો 10-Digit મોબાઈલ નંબર લખો!");
 
-        const myRoomId = "qshield_mob_" + currentUserMobile;
-        const targetPeerId = "qshield_mob_" + peerMobile;
+        // બંને નંબરોને જોડીને એક યુનિક સિક્યોર રૂમ બનાવવો
+        const sortedPair = [currentUserMobile, peerMobile].sort().join("_");
+        const roomName = "QShield_Secure_Call_" + sortedPair + "_" + Math.floor(Date.now() / 60000);
         const isAudioOnly = callType === "audio";
 
         await fetch(`${API_BASE}/api/dm/send`, {
@@ -835,88 +774,30 @@
                 message_text: isAudioOnly ? "📞 Voice Call" : "📹 Video Call",
                 is_call_invite: true,
                 call_type: callType,
-                call_room_id: myRoomId
+                call_room_id: roomName
             })
         });
         loadDMMessages();
-
-        try {
-            setupCallOverlay(isAudioOnly, `Calling ${peerMobile}...`);
-            localStream = await navigator.mediaDevices.getUserMedia({
-                video: isAudioOnly ? false : { facingMode: "user" },
-                audio: { echoCancellation: true, noiseSuppression: true }
-            });
-
-            if (!isAudioOnly) {
-                const localVid = document.getElementById("local-video");
-                localVid.srcObject = localStream;
-                localVid.play().catch(() => {});
-            }
-
-            const call = peer.call(targetPeerId, localStream, { metadata: { type: callType } });
-            currentCall = call;
-            if (call) {
-                call.on("stream", (remoteStream) => {
-                    document.getElementById("vc-status-text").innerText = `Connected with ${peerMobile}`;
-                    attachRemoteStream(remoteStream, isAudioOnly);
-                });
-            }
-        } catch (err) {
-            alert("Mic/Camera Permission આપો: " + err.message);
-            endVideoCall();
-        }
+        openJitsiCall(roomName, callType);
     }
 
-    async function joinCall(hostPeerId, callType) {
+    function openJitsiCall(roomName, callType) {
+        dismissRing();
         const isAudioOnly = callType === "audio";
-        try {
-            setupCallOverlay(isAudioOnly, "Joining Call...");
-            localStream = await navigator.mediaDevices.getUserMedia({
-                video: isAudioOnly ? false : { facingMode: "user" },
-                audio: { echoCancellation: true, noiseSuppression: true }
-            });
+        document.getElementById("vc-overlay").style.display = "flex";
+        document.getElementById("vc-status-text").innerText = isAudioOnly
+            ? "📞 Quantum Voice Call (HD Audio)"
+            : "📹 Quantum Video Call (Both Cameras)";
 
-            if (!isAudioOnly) {
-                const localVid = document.getElementById("local-video");
-                localVid.srcObject = localStream;
-                localVid.play().catch(() => {});
-            }
-
-            const call = peer.call(hostPeerId, localStream, { metadata: { type: callType } });
-            currentCall = call;
-            if (call) {
-                call.on("stream", (remoteStream) => {
-                    document.getElementById("vc-status-text").innerText = "Connected (Quantum P2P)";
-                    attachRemoteStream(remoteStream, isAudioOnly);
-                });
-            }
-        } catch (err) {
-            alert("Mic/Camera Permission આપો: " + err.message);
-            endVideoCall();
-        }
+        // Jitsi WebRTC URL (Prejoin બંધ, સીધો Video/Audio Call શરૂ)
+        const baseMeet = "https://" + "meet.jit.si" + "/" + roomName;
+        const hashParams = `#config.prejoinPageEnabled=false&config.startWithVideoMuted=${isAudioOnly}&config.startWithAudioMuted=false&interfaceConfig.SHOW_JITSI_WATERMARK=false`;
+        document.getElementById("jitsi-frame").src = baseMeet + hashParams;
     }
 
-    function toggleAudio() {
-        if (!localStream) return;
-        const track = localStream.getAudioTracks()[0];
-        if (track) {
-            track.enabled = !track.enabled;
-            document.getElementById("btn-mute-audio").innerText = track.enabled ? "🎤 Mute" : "🔇 Unmute";
-        }
-    }
-
-    function toggleVideo() {
-        if (!localStream) return;
-        const track = localStream.getVideoTracks()[0];
-        if (track) {
-            track.enabled = !track.enabled;
-            document.getElementById("btn-mute-video").innerText = track.enabled ? "📷 Cam Off" : "🚫 Cam On";
-        }
-    }
-
-    function endVideoCall() {
-        if (currentCall) currentCall.close();
-        if (localStream) localStream.getTracks().forEach(t => t.stop());
+    function endCall() {
+        stopRingtone();
+        document.getElementById("jitsi-frame").src = "";
         document.getElementById("vc-overlay").style.display = "none";
     }
 
@@ -991,6 +872,7 @@
 
     function logoutUser() {
         window.speechSynthesis.cancel();
+        stopRingtone();
         if (dmPollInterval) clearInterval(dmPollInterval);
         localStorage.removeItem("qshield_user_mobile");
         location.reload();

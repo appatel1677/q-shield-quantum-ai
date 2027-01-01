@@ -25,7 +25,7 @@ SENDER_APP_PASSWORD = os.getenv("SENDER_APP_PASSWORD")
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 
-app = FastAPI(title="Q-Shield Super App API (Mobile ID + Chat + VC + Voice + AI)")
+app = FastAPI(title="Q-Shield Super App API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -62,7 +62,6 @@ class DirectMessageRequest(BaseModel):
 def home():
     return {"status": "Q-Shield Mobile Quantum Super App Running!"}
 
-# 1. Mobile Number + Email Quantum OTP
 @app.post("/api/send-quantum-otp")
 def send_quantum_otp(req: MobileOtpRequest):
     clean_mobile = "".join(filter(str.isdigit, req.mobile))[-10:]
@@ -78,10 +77,7 @@ def send_quantum_otp(req: MobileOtpRequest):
 
     try:
         msg = EmailMessage()
-        msg.set_content(
-            f"નમસ્તે!\n\nતમારા મોબાઈલ નંબર ({clean_mobile}) માટે Q-Shield Quantum OTP છે: {otp}\n\n"
-            f"(20 Qubits Superposition: {binary_str})"
-        )
+        msg.set_content(f"નમસ્તે!\n\nતમારા મોબાઈલ નંબર ({clean_mobile}) માટે Q-Shield Quantum OTP છે: {otp}")
         msg["Subject"] = f"{otp} - Q-Shield Mobile Login OTP"
         msg["From"] = SENDER_EMAIL
         msg["To"] = req.email
@@ -205,7 +201,6 @@ async def quantum_ai_chat(
         }
     }
 
-# --- Mobile-to-Mobile Quantum Messenger & Video/Voice Call ---
 @app.post("/api/dm/send")
 def send_direct_message(req: DirectMessageRequest):
     s_mob = "".join(filter(str.isdigit, req.sender_mobile))[-10:]
@@ -220,7 +215,6 @@ def send_direct_message(req: DirectMessageRequest):
     server_secret = ML_KEM_768.decaps(SERVER_DK, kyber_ct)
     verified_text = AESGCM(server_secret).decrypt(nonce, encrypted_msg, None).decode("utf-8")
 
-    # Call Type ને room_id સાથે જોડીને મોકલવું જેથી નવું SQL કોલમ ન બનાવવું પડે
     stored_room = f"{req.call_type}:{req.call_room_id}" if req.is_call_invite and req.call_room_id else None
 
     if supabase:
